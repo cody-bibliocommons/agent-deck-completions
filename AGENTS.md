@@ -12,8 +12,8 @@ repo only describes it, and never builds or vendors it.
 
 | Path | Contents |
 |---|---|
-| `zsh/_agent-deck` | zsh completion, `#compdef` style, built on `_arguments`, ~1100 lines |
-| `bash/agent-deck.bash` | bash completion, ~640 lines: a small `_agent_deck` entry point plus one handler per command |
+| `zsh/_agent-deck` | zsh completion, `#compdef` style, built on `_arguments`, ~2100 lines |
+| `bash/agent-deck.bash` | bash completion, ~1070 lines: a small `_agent_deck` entry point plus one handler per command |
 | `install.sh` | symlinks both files into place; `--bash`, `--zsh`, `--system`, `--uninstall` |
 | `spec/flag-surface.txt` | snapshot of agent-deck's CLI surface, the ground truth for the checks |
 | `spec/agent-deck-version.txt` | the agent-deck release that snapshot came from; drives the tag |
@@ -46,7 +46,7 @@ flag set. Those names are the command paths themselves (`"session start"`,
 python3 tools/extract-flag-surface.py /path/to/agent-deck
 ```
 
-It also pulls the top-level commands from the `switch args[0]` dispatch in
+It also pulls the top-level commands from every `switch args[0]` dispatch in
 `cmd/agent-deck/main.go`, skipping nested switches, and the built-in agent names
 from `builtinToolValues` in `internal/ui/settings_panel.go`. Subcommands and their
 aliases come from the `case "…":` lists in `session_cmd.go`, `mcp_cmd.go`,
@@ -56,14 +56,25 @@ aliases come from the `case "…":` lists in `session_cmd.go`, `mcp_cmd.go`,
 
 Never rebuild the completions from `--help`.
 
-The completions match agent-deck v1.16.30. `spec/flag-surface.txt` comes from
-upstream `main` at `61cc4d6`, whose flag surface matches that tag.
+Two blind spots in the extractor are worth knowing:
+
+- `main.go` has more than one `switch args[0]`: a one-case early switch for
+  `file` sits ahead of the main dispatch. The extractor once read only the first
+  one, so `[commands]` silently shrank to `file` and new top-level commands went
+  unnoticed until their flag sets showed up. It now reads all of them.
+- `recall` and `provider` build their flag sets through wrappers
+  (`newProviderFlagSet` and friends) rather than a literal
+  `flag.NewFlagSet("…")` per command, so the snapshot has no lines for them.
+  The completions offer their subcommands only.
+
+The completions match agent-deck v1.16.39. `spec/flag-surface.txt` comes from
+upstream `main` at `80494e5`, whose flag surface matches that tag.
 
 ### kiro-cli sits ahead of upstream
 
 `kiro-cli` entered the tool list from a local checkout that was sitting on the
 unmerged branch `feat/kiro-cli-tool`. Upstream `main` has no mention of it, and
-the v1.16.30 binary does not know it. Keep it: `--cmd` takes any command string,
+the v1.16.39 binary does not know it. Keep it: `--cmd` takes any command string,
 so offering the name cannot be wrong, and removing it would cost you the entry
 once that branch lands.
 
@@ -132,10 +143,13 @@ development. Leave the scan alone.
    word-split multi-word candidates, so don't reach for one.
 5. **Escape colons in zsh `_describe` values** (`${val//:/\\:}`). Session titles
    can contain colons, and the description parser eats them otherwise.
-6. **`--heartbeat` has two arities.** It takes a duration under
-   `session children` and nothing under `conductor setup`.
-   `__agent_deck_opt_takes_value` resolves it against `${pos[0]}`. Extend that
-   function if you add another ambiguous flag, rather than the flat list above it.
+6. **Some flags have two arities.** `--heartbeat` takes a duration under
+   `session children` and nothing under `conductor setup`; `--wait` takes a
+   duration under `ask`, `open` and `switch` but is a boolean under
+   `session send`; `--check` takes a command only under `orders add`; `-n` takes
+   a count under `connect audit` but means `--dry-run` under `costs`.
+   `__agent_deck_opt_takes_value` resolves each against `${pos[0]}`. Extend that
+   function if you add another ambiguous flag, rather than the flat list below it.
 7. **Free-text options return no candidates on purpose.** In bash,
    `__agent_deck_option_value` returns 0 with an empty `COMPREPLY` for
    value-taking options that have no sensible completer, which suppresses bash's
@@ -157,9 +171,18 @@ development. Leave the scan alone.
    `_init_completion` call stays inline in `_agent_deck` on purpose, since hiding
    it in a wrapper would hide that it assigns `cur`, `prev`, `words` and `cword`
    into that scope.
-10. **Six commands are missing on purpose**: `hook-handler`, `codex-notify`,
-    `notify-daemon`, `run-task`, `mcp-proxy` and `creds-refresh`. They live in
-    `main.go`'s switch, but no human types them. Leave them out.
+10. **Seven commands are missing on purpose**: `hook-handler`, `codex-notify`,
+    `notify-daemon`, `run-task`, `mcp-proxy`, `creds-refresh` and `__complete`
+    (the backend of upstream's own `completion bash|zsh|fish` scripts). They live
+    in `main.go`'s switch, but no human types them. Leave them out.
+11. **`events` is a top-level command.** Its flag sets are named
+    `"agent-deck events follow"` and so on, with the binary name in front. An
+    earlier version read that as a top-level command called `agent-deck`; there
+    is no such command.
+12. **`_agent-deck "$@"` must stay the last line of the zsh file.** zsh runs the
+    autoloaded file top to bottom on the first completion, so any handler defined
+    below that call does not exist yet on that first `<TAB>`. It once sat
+    mid-file, ahead of a whole batch of later handlers.
 
 ## How to change something
 
@@ -207,8 +230,8 @@ Then run the suites, which is what catches real breakage. Both exit non-zero on
 failure and take a substring filter:
 
 ```bash
-tests/run.bash          # 45 assertions, one bash process, ~2s
-tests/run.zsh           # 19 assertions, one pty, ~1min
+tests/run.bash          # 62 assertions, one bash process, ~2s
+tests/run.zsh           # 24 assertions, one pty, ~1min
 tests/run.bash session  # only the session cases
 ```
 
@@ -219,7 +242,7 @@ is what makes that safe.
 
 Cases whose candidates come from the running CLI skip themselves when `agent-deck`
 is missing from `PATH`, which is how CI stays honest instead of passing on empty
-output. Expect 36 passed and 9 skipped from the bash suite in that state.
+output. Expect 53 passed and 9 skipped from the bash suite in that state.
 
 Do not rewrite the suites to spawn a process per case. Sourcing bash-completion
 pulls in `/etc/bash_completion.d/*`, where one entry on the development machine

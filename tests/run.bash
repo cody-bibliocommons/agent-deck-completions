@@ -134,6 +134,15 @@ expect 'agent-deck watcher create '           'webhook ntfy github slack'
 expect 'agent-deck inbox '                    'drain'
 expect 'agent-deck codex-hooks '              'install uninstall status'
 expect 'agent-deck help '                     'add launch'
+expect 'agent-deck ev'                        'events'
+expect 'agent-deck events '                   'follow publish stats'
+expect 'agent-deck orders '                   'list add pause resume rm tick'
+expect 'agent-deck connect '                  'list ls revoke audit serve test'
+expect 'agent-deck connect '                  'claude'
+expect 'agent-deck feedback '                 'bug idea mine fixed agent-consent'
+expect 'agent-deck tmux-hooks '               'install uninstall status'
+expect 'agent-deck completion '               'bash zsh fish'
+expect 'agent-deck session r'                 'ref'
 
 # option lists
 expect 'agent-deck session start --'          '--message-file'
@@ -144,6 +153,13 @@ expect 'agent-deck update --'                 '--check-now'
 expect 'agent-deck status --'                 '--stale --threshold'
 expect 'agent-deck worktree trust-hooks --' '--hook'
 expect 'agent-deck -'                         '--profile'
+expect 'agent-deck launch --'                 '--trust-folder'
+expect 'agent-deck orders add --'             '--max-wakes-per-day'
+expect 'agent-deck watcher create --'         '--random-topic'
+# --wait and --check change arity by command (see __agent_deck_opt_takes_value):
+# each must consume its value here, or the next word counts as the subcommand.
+expect 'agent-deck ask --wait 5m '            'secret choice text'
+expect 'agent-deck orders --conductor c '     'list add'
 
 # enums and option values
 expect 'agent-deck add -c '                   'kiro-cli'
@@ -154,6 +170,8 @@ expect 'agent-deck status --threshold '       '24h'
 expect 'agent-deck session approve x --choice ' 'once always session'
 expect 'agent-deck session approve x '        'once always session'
 expect 'agent-deck session set-title-lock x ' 'on off'
+expect 'agent-deck connect --scopes '         'read send approve launch'
+expect 'agent-deck ask cancel --by '          'app tui terminal'
 expect_live 'agent-deck skill list --source ' 'claude-global'
 expect 'agent-deck session set x '            'title path command'
 
@@ -161,6 +179,7 @@ expect 'agent-deck session set x '            'title path command'
 expect_empty 'agent-deck add -t '
 expect_empty 'agent-deck session send-keys x --named-key '
 expect_empty 'agent-deck launch --model '
+expect_empty 'agent-deck orders add x --check '
 # Typing a flag completes flags and stops there. This pins the explicit
 # `return 0` in __agent_deck_offer_options: without it the helper inherits
 # compgen's "no match" status and falls through to positional completion, which

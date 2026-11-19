@@ -8,7 +8,7 @@ Tab completion for **zsh** and **bash** covering
 manager for AI coding agents.
 
 The option lists come from agent-deck's own `flag.NewFlagSet` definitions in
-`cmd/agent-deck/*.go` (v1.16.30), so they match what the binary parses rather
+`cmd/agent-deck/*.go` (v1.16.39), so they match what the binary parses rather
 than what its help text claims. [AGENTS.md](AGENTS.md) covers how to regenerate
 them after an upstream release.
 
@@ -46,7 +46,7 @@ have yet — which agent-deck rejects with `flag provided but not defined`. If y
 are pinned to an older release, check out the tag that matches it:
 
 ```bash
-git checkout agent-deck-v1.16.30   # git tag --list 'agent-deck-*' to see them
+git checkout agent-deck-v1.16.39   # git tag --list 'agent-deck-*' to see them
 ```
 
 The symlinks follow the checkout, so nothing needs reinstalling. `git checkout
@@ -117,10 +117,10 @@ those out unless a command has nothing else.
 
 | Command | Arguments | Options |
 |---|---|---|
-| `add` | `[path]` | `-c/--cmd -t/--title -g/--group -p/--parent --model -w/--worktree -b/--new-branch --location --mcp --plugin --channel --extra-arg -Q/--quick --attach --account --sandbox --sandbox-image --ssh --remote-path --wrapper --yolo --gemini-yolo --title-lock --no-title-sync --no-parent --no-channel-link --no-transition-notify --resume-session --tmux-socket` |
-| `launch` | `[path]` | everything in `add` except the ssh/sandbox/quick set, plus `-m/--message --message-file --assert-done --no-assert-done --no-wait --idle-timeout --inherit-group --inherit-telegram-env --wrapper` |
+| `add` | `[path]` | `-c/--cmd -t/--title -g/--group -p/--parent --model -w/--worktree -b/--new-branch --location --mcp --plugin --channel --extra-arg -Q/--quick --attach --account --sandbox --sandbox-image --ssh --remote-path --wrapper --yolo --gemini-yolo --trust-folder --title-lock --no-title-sync --no-parent --no-channel-link --no-transition-notify --resume-session --tmux-socket` |
+| `launch` | `[path]` | everything in `add` except the ssh/sandbox/quick set, plus `-m/--message --message-file --assert-done --no-assert-done --no-wait --idle-timeout --inherit-group --inherit-telegram-env --wrapper --no-tag --trust-folder` |
 | `try` | `<name>` | `-c/--cmd -l/--list --no-session --sandbox` |
-| `list`, `ls` |  | `--json --all` |
+| `list`, `ls` |  | `--json --all --include-superseded --no-archived` |
 | `remove`, `rm` | `<id\|title>` | |
 | `rename`, `mv` | `<id\|title> <new-title>` | |
 | `status` |  | `-v/--verbose --stale --threshold` |
@@ -131,34 +131,46 @@ those out unless a command has nothing else.
 | `plugin` | `list`, `attached [id]`, `attach <id> <plugin>`, `detach <id> <plugin>` | `--restart --no-channel-link` |
 | `group` | `list`, `show\|info <name>`, `create <name>`, `update <name>`, `delete <name>`, `move <id> <group>`, `change <group> [dest]`, `reorder <name>` | `--resolved --parent --default-path --clear-default-path --max-concurrent --force --to-profile -u/--up -d/--down -p/--position` |
 | `worktree`, `wt` | `list`, `info <session>`, `finish <session>`, `cleanup`, `trust-scripts <repo>` | `finish`: `--into --no-merge --keep-branch --force --abort`; `cleanup`: `--force`; `trust-scripts`: `--revoke` |
-| `remote` | `add <name> <user@host>`, `remove <name>`, `list`, `sessions [name]`, `attach <name> <session>`, `rename <name> <session> <title>`, `update [name]` | `add`: `--agent-deck-path --profile` |
-| `conductor` | `setup <name>`, `teardown <name>`, `status [name]`, `list`, `move <name>`, `migrate-dir <path>` | `setup`: `--agent --description --heartbeat --no-heartbeat --heartbeat-idle-minutes --heartbeat-rules-md --instructions-md --shared-instructions-md --policy-md --shared-policy-md --claude-md --shared-claude-md --no-clear-on-compact --env --env-file`; `teardown`: `--all --remove`; `move`: `--to-profile --force`; `migrate-dir`: `--apply --from --force` |
+| `remote` | `add <name> <user@host>`, `remove <name>`, `list`, `sessions [name]`, `attach <name> <session>`, `rename <name> <session> <title>`, `update [name]` | `add`: `--agent-deck-path --profile`; `list`: `--check --retry --owner` |
+| `conductor` | `setup <name>`, `teardown <name>`, `status [name]`, `list`, `move <name>`, `migrate-dir <path>` | `setup`: `--agent --description --heartbeat --no-heartbeat --heartbeat-idle-minutes --heartbeat-rules-md --instructions-md --shared-instructions-md --policy-md --shared-policy-md --claude-md --shared-claude-md --no-clear-on-compact --no-orders --env-file`; `teardown`: `--all --remove`; `move`: `--to-profile --force`; `migrate-dir`: `--apply --from --force` |
 | `profile` | `list`, `create <name>`, `delete <name>`, `default [name]` | |
 | `web` |  | `--listen --token --read-only --no-tui --push --push-test-every --push-vapid-subject --insecure-bind` |
 | `costs` | `sync`, `summary`, `recompute` | `-n/--dry-run` |
-| `watcher` | `create <kind>`, `import`, `start`, `stop`, `list`, `status`, `test`, `routes`, `install-skill` | `create`: `--name --port --secret --secret-file --topic` |
-| `openclaw`, `oc` | `sync`, `bridge`, `status`, `list`, `send` | `--agent --name` |
+| `watcher` | `create <kind>`, `import`, `start`, `stop`, `list`, `status`, `test`, `routes`, `install-skill` | `create`: `--name --port --secret --secret-file --no-secret --topic --random-topic --server --token-file` |
+| `openclaw`, `oc` | `sync`, `bridge`, `status`, `list`, `send` | `bridge`: `--agent --name`; `send`: `--agent --insecure` |
 | `inbox` | `drain [id]` | `--json` |
-| `hooks`, `codex-hooks`, `gemini-hooks`, `hermes-hooks`, `cursor-hooks` | `install`, `uninstall`, `status` | |
+| `hooks`, `codex-hooks`, `gemini-hooks`, `hermes-hooks`, `cursor-hooks`, `tmux-hooks`, `pi-hooks` | `install`, `uninstall`, `status` | |
 | `telegram-doctor` |  | `--json --quiet` |
 | `update` |  | `--check --version` |
 | `migrate-paths` |  | `--dry-run --force` |
 | `uninstall` |  | `--dry-run --keep-data --keep-tmux-config -y` |
-| `version`, `help`, `debug-dump`, `feedback` |  | |
+| `events` | `follow`, `publish`, `stats` | `--bus --kind --session --profile --read-only --jsonl --data --data-file --from-remote` |
+| `ask` | `secret <scope/NAME>`, `choice <q>`, `text <q>`, `deliver\|cancel\|answer\|show <id>`, `list` | `--session --reason --wait --fallback-after --no-fallback --replace --option`; `cancel`: `--by --nonce --unshown`; `list`: `--all` |
+| `connect` | `[assistant]`, `list`, `revoke <name>`, `audit`, `serve`, `test` | `--scopes --name --url`; `audit`: `--name -n`; `serve`/`test`: `--token-file` |
+| `feedback` | `bug`, `idea`, `mine`, `fixed`, `agent-consent` | `bug`/`idea`: `--title --what --expected --steps --tool --surface --dry-run --yes --no-open --from-agent --issue`; `fixed`: `--number --fixed --not-fixed --again --comment` |
+| `orders` | `list`, `add <name>`, `pause\|resume\|rm <name>`, `tick`, `install`, `uninstall` | `--conductor`; `add`: `--check --every --active --do --ask-first --max-wakes-per-day --expires`; `tick`: `--all --source` |
+| `provider` | `list`, `test <name>`, `connect azure`, `disconnect azure` | |
+| `recall` | `search`, `sessions`, `show`, `timeline`, `follow`, `context`, `open`, `enrich`, `status`, `backfill`, `sweep`, `gc`, `rebuild`, `export`, `import`, `pull <remote>`, `mcp` | `--json` |
+| `switch` | `<session>` | `--no-attach --wait` |
+| `trace` | `[session-id]`, `stats`, `ingest`, `hook` | `--limit`; `stats`: `--since --tool` |
+| `perf` |  | `--json --since` |
+| `whats-new` |  | `--since --mark-seen` |
+| `completion` | `bash`, `zsh`, `fish` | |
+| `version`, `help`, `debug-dump` |  | |
 
 ### `session` subcommands
 
 `start` `stop` `remove` `cleanup`/`prune` `archive` `unarchive` `restart` `revive`
 `fork` `handoff` `attach` `focus` `show` `current` `set` `switch-account`
 `move`/`mv` `send` `send-keys` `approve` `output` `children` `search`
-`set-parent` `unset-parent` `update` `set-transition-notify` `set-title-lock`
+`set-parent` `unset-parent` `update` `set-transition-notify` `set-title-lock` `ref`
 
 | Subcommand | Notable options |
 |---|---|
 | `start <id>` | `-m/--message --message-file --attach --yolo` |
 | `remove <id>` | `--force --all-errored --prune-worktree` |
 | `cleanup` | `--days --dry-run -y/--yes --force --include-archived --prune-worktree` |
-| `restart [id]` | `--all --env KEY=VALUE --force` |
+| `restart [id]` | `--all --force --if-idle` |
 | `revive` | `--all --name` |
 | `fork <id>` | `-t/--title -g/--group -w/--worktree -b/--new-branch --sandbox --sandbox-image --with-state --with-state-and-gitignored` |
 | `handoff <id>` | `--max-chars --out` |
@@ -173,18 +185,20 @@ those out unless a command has nothing else.
 | `children [id]` | `--follow --until-done --interval --heartbeat` |
 | `search <query>` | `--days --limit --tier instant\|balanced\|auto` |
 | `set-parent <id> <parent>` | `--inherit-group` |
+| `ref <source> <target>` | `--print -q` |
 | `update <id>` | `--parent --no-parent` |
 | `set-transition-notify <id> on\|off`, `set-title-lock <id> on\|off` | |
 
-The completions leave out six internal plumbing commands on purpose:
-`hook-handler`, `codex-notify`, `notify-daemon`, `run-task`, `mcp-proxy` and
-`creds-refresh`. No human types them.
+The completions leave out seven internal plumbing commands on purpose:
+`hook-handler`, `codex-notify`, `notify-daemon`, `run-task`, `mcp-proxy`,
+`creds-refresh` and `__complete` (the backend of upstream's own `completion`
+scripts). No human types them.
 
 ## Testing
 
 ```bash
-tests/run.bash          # 42 assertions, one bash process, ~2s
-tests/run.zsh           # 17 assertions through a single pty, ~1min
+tests/run.bash          # 62 assertions, one bash process, ~2s
+tests/run.zsh           # 24 assertions through a single pty, ~1min
 zsh -n zsh/_agent-deck && bash -n bash/agent-deck.bash
 ```
 

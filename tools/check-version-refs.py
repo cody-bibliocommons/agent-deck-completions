@@ -17,7 +17,8 @@ simpler and stricter than one pattern per site, and it catches a new claim added
 in a file this script has never heard of.
 
 `vX` and `vX.Y` are left alone: `actions/checkout@v4` and `bash-completion v2`
-are not version claims about agent-deck.
+are not version claims about agent-deck. SKIP_FILES lists the few files whose
+full `vX.Y.Z` strings pin some other project, with the reason.
 """
 
 import re
@@ -34,6 +35,11 @@ VALID_VERSION = re.compile(r'^v[0-9]+\.[0-9]+\.[0-9]+$')
 # scanning them would report every finding twice, against the wrong paths.
 SKIP_DIRS = {'.git', '.claude'}
 
+# Files whose `vX.Y.Z` strings pin other projects' releases, never agent-deck's.
+# `.pre-commit-config.yaml` pins each hook repo by its release tag (`rev:`), and
+# bumping those must not look like a stale agent-deck claim.
+SKIP_FILES = {'.pre-commit-config.yaml'}
+
 
 def declared_version() -> str:
     version = VERSION_FILE.read_text().strip()
@@ -46,6 +52,8 @@ def scannable_files() -> list[Path]:
     files = []
     for path in sorted(REPO.rglob('*')):
         if not path.is_file() or path == VERSION_FILE:
+            continue
+        if path.relative_to(REPO).as_posix() in SKIP_FILES:
             continue
         if SKIP_DIRS.intersection(path.relative_to(REPO).parts):
             continue

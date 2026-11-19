@@ -34,19 +34,28 @@ TOOL_VALUES = re.compile(r'builtinToolValues\s*=\s*\[\]string\{([^}]*)\}', re.S)
 
 
 def top_level_commands(main_go: Path) -> list[str]:
-    """Command names from the `switch args[0]` dispatch, ignoring nested switches."""
-    lines = main_go.read_text().splitlines()
-    start = next(i for i, line in enumerate(lines) if 'switch args[0] {' in line)
+    """Command names from every `switch args[0]` dispatch, ignoring nested switches.
 
-    commands, depth = [], 0
-    for line in lines[start + 1:]:
-        if depth == 0:
-            match = CASE_LABELS.match(line)
-            if match:
-                commands += re.findall(r'"([^"]*)"', match.group(1))
-        depth += line.count('{') - line.count('}')
-        if depth < 0:                      # closing brace of the switch itself
-            break
+    main.go has more than one: a small early switch (e.g. `file`, which must run
+    before profile and event setup) ahead of the main dispatch. Reading only the
+    first one silently reduced this section to a single command.
+    """
+    lines = main_go.read_text().splitlines()
+    starts = [i for i, line in enumerate(lines) if 'switch args[0] {' in line]
+    if not starts:
+        raise SystemExit(f'no `switch args[0]` dispatch found in {main_go}')
+
+    commands: list[str] = []
+    for start in starts:
+        depth = 0
+        for line in lines[start + 1:]:
+            if depth == 0:
+                match = CASE_LABELS.match(line)
+                if match:
+                    commands += re.findall(r'"([^"]*)"', match.group(1))
+            depth += line.count('{') - line.count('}')
+            if depth < 0:                  # closing brace of the switch itself
+                break
     return sorted(set(commands))
 
 
