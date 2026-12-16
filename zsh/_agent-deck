@@ -3,7 +3,7 @@
 # zsh completion for agent-deck — terminal session manager for AI coding agents
 #   https://github.com/asheshgoplani/agent-deck
 #
-# Generated against agent-deck v1.16.30 (commands and flags taken from the
+# Generated against agent-deck v1.16.45 (commands and flags taken from the
 # CLI's own flag sets in cmd/agent-deck/*.go).
 #
 # Install: keep this file as `_agent-deck` in a directory on $fpath, then
@@ -38,8 +38,15 @@ _agent-deck() {
     add)              __agent_deck_add && ret=0 ;;
     launch)           __agent_deck_launch && ret=0 ;;
     try)              __agent_deck_try && ret=0 ;;
-    list|ls)          _arguments -s '--json[output as JSON]' '--all[list sessions from all profiles]' '--include-superseded[include superseded sessions]' && ret=0 ;;
-    remove|rm)        _arguments -s $__agent_deck_common_opts '1:session:__agent_deck_sessions' && ret=0 ;;
+    list|ls)
+      _arguments -s '--json[output as JSON]' '--all[list sessions from all profiles]' \
+        '--include-superseded[include superseded sessions]' \
+        '--cached[read the cached session list]' \
+        '--no-archived[leave out archived sessions]' && ret=0 ;;
+    remove|rm)
+      _arguments -s $__agent_deck_common_opts \
+        '--force[kill and remove a session whose process is still alive (destructive)]' \
+        '1:session:__agent_deck_sessions' && ret=0 ;;
     rename|mv)        _arguments -s $__agent_deck_common_opts '1:session:__agent_deck_sessions' '2:new title:' && ret=0 ;;
     status)
       _arguments -s $__agent_deck_common_opts \
@@ -100,7 +107,7 @@ _agent-deck() {
         esac
       }
       ;;
-    hooks|codex-hooks|gemini-hooks|hermes-hooks|cursor-hooks)
+    hooks|codex-hooks|gemini-hooks|hermes-hooks|cursor-hooks|kimi-hooks|tmux-hooks|pi-hooks)
       __agent_deck_hooks && ret=0 ;;
     telegram-doctor)  _arguments -s '--json[emit machine-readable JSON]' '--quiet[only print drift]' && ret=0 ;;
     accounts)
@@ -159,7 +166,42 @@ _agent-deck() {
     triggers)         __agent_deck_triggers && ret=0 ;;
     usage)            __agent_deck_usage && ret=0 ;;
     config)           __agent_deck_config && ret=0 ;;
-    agent-deck)       __agent_deck_events && ret=0 ;;
+    events)           __agent_deck_events && ret=0 ;;
+    ask)              __agent_deck_ask && ret=0 ;;
+    connect)          __agent_deck_connect && ret=0 ;;
+    discover)
+      _arguments -s '--json[machine-readable output]' \
+        '--days[only conversations active in the last N days]:days:' \
+        '--limit[at most N recent conversations]:count:' && ret=0 ;;
+    feedback)         __agent_deck_feedback && ret=0 ;;
+    needs-me)
+      _arguments -s '--json[output as JSON]' \
+        '--timeout[time budget per host, at most 3s]:duration:' && ret=0 ;;
+    orders)           __agent_deck_orders && ret=0 ;;
+    perf)
+      _arguments -s '--json[output the per-operation summary as JSON]' \
+        '--since[only count operations finished within this window]:duration:' && ret=0 ;;
+    secret|secrets)   __agent_deck_secret && ret=0 ;;
+    stats)            __agent_deck_stats && ret=0 ;;
+    switch)
+      _arguments -s '--json[print one JSON object; never attaches in the terminal]' \
+        '--no-attach[do not attach in this terminal when the app is not reached]' \
+        '--wait[how long to wait for the app to acknowledge]:duration:' \
+        '1:session:__agent_deck_sessions' && ret=0 ;;
+    todo)             __agent_deck_todo && ret=0 ;;
+    trace)            __agent_deck_trace && ret=0 ;;
+    voice)            __agent_deck_voice && ret=0 ;;
+    whats-new)
+      _arguments -s '--json[JSON output]' '--help[show help]' \
+        '--error[error text to match]:error:' \
+        '--mark-seen[remember the current version as seen]' \
+        '--since[show changes after this version]:version:' && ret=0 ;;
+    recall)
+      _arguments '1:subcommand:(search sessions show timeline follow open context enrich export import pull mcp status backfill sweep gc rebuild)' && ret=0 ;;
+    provider)
+      _arguments '1:subcommand:(list ls test connect disconnect)' && ret=0 ;;
+    completion)
+      _arguments '1:shell:(bash zsh fish)' && ret=0 ;;
   esac
 
   return ret
@@ -222,6 +264,9 @@ __agent_deck_commands() {
     'gemini-hooks:manage the Gemini hook integration'
     'hermes-hooks:manage the Hermes Agent hook integration'
     'cursor-hooks:manage the Cursor Agent CLI hook integration'
+    'kimi-hooks:manage the Kimi Code hook integration'
+    'tmux-hooks:manage the tmux hook integration'
+    'pi-hooks:manage the Pi hook integration'
     'hooks:manage the Claude hook integration'
     'group:manage groups'
     'worktree:manage git worktrees'
@@ -262,7 +307,24 @@ __agent_deck_commands() {
     'triggers:manage session triggers'
     'usage:show usage and token statistics'
     'config:show configuration'
-    'agent-deck:access agent-deck event bus'
+    'events:access the agent-deck event bus'
+    'ask:ask the owner a question or for a secret'
+    'connect:connect an outside assistant to agent-deck'
+    'discover:list sessions you can import'
+    'needs-me:list sessions waiting on you'
+    'orders:manage a conductor'\''s standing orders'
+    'perf:summarise CLI operation timings'
+    'secret:store API keys and tokens for sessions'
+    'secrets:store API keys and tokens for sessions'
+    'stats:one read-only view of every session'
+    'switch:switch the app or TUI to a session'
+    'todo:manage the to-do list'
+    'trace:inspect agent traces'
+    'voice:voice desk and voice state'
+    'whats-new:show what changed since the last version'
+    'recall:search and replay past conversations'
+    'provider:manage model providers'
+    'completion:print a shell completion script'
   )
   _describe -t commands 'agent-deck command' cmds
 }
@@ -372,6 +434,9 @@ __agent_deck_tools() {
     'hermes:Hermes Agent'
     'kiro-cli:Kiro CLI (AWS)'
     'pi:Pi'
+    'antigravity:Antigravity CLI'
+    'kimi:Kimi Code'
+    'devin:Devin CLI'
     'shell:plain shell'
   )
   _describe -t tools 'tool' tools
@@ -446,6 +511,9 @@ __agent_deck_create_opts=(
 __agent_deck_add() {
   _arguments -s $__agent_deck_create_opts \
     '(-Q --quick)'{-Q,--quick}'[create a quick session with a generated handle]' \
+    '--auto[Kimi only: Never Ask (full auto-approve)]' \
+    '--install-codex-hooks[install a missing Codex notify hook in the shared Codex home]' \
+    '--trust-folder[mark this folder trusted for the tool in config.toml]' \
     '--attach[start and attach to the session immediately]' \
     '--account[named account slot]:account:' \
     '--capabilities[include capabilities context in the startup prompt]' \
@@ -484,6 +552,10 @@ __agent_deck_launch() {
     '--sandbox-image[Docker image for the sandbox]:image:' \
     '--startup-query[initial query to send on startup]:query:' \
     '--yolo[enable YOLO mode]' \
+    '--auto[Kimi only: Never Ask (full auto-approve)]' \
+    '--install-codex-hooks[install a missing Codex notify hook in the shared Codex home]' \
+    '--trust-folder[mark this folder trusted for the tool in config.toml]' \
+    '--no-tag[do not prefix the agent-deck from: envelope to the message]' \
     '::project directory:_files -/'
 }
 
@@ -532,6 +604,8 @@ __agent_deck_session() {
     'update:alias for set-parent/unset-parent'
     'set-transition-notify:enable/disable transition notifications'
     'set-title-lock:lock/unlock the title from Claude session-name sync'
+    'ref:type a reference to another session into a session'
+    'wait:wait until a session completes its turn'
     'annotate:add an annotation to a session'
     'command:run a command in a session'\''s context'
     'commands:list commands run in a session'
@@ -568,16 +642,36 @@ __agent_deck_session() {
             '--yolo[enable YOLO mode for Gemini or Codex]' \
             '--no-wait[do not wait for the agent to be ready before sending]' \
             '--ignore-budget[bypass the session budget limit]' \
+            '--auto[enable Never Ask mode when starting Kimi sessions]' \
             '1:session:__agent_deck_sessions' && ret=0
           ;;
-        stop|unarchive|unset-parent|show)
+        show)
+          _arguments -s $__agent_deck_common_opts \
+            '--queue-full[with --json, list every queued send]' \
+            '1:session:__agent_deck_sessions' && ret=0
+          ;;
+        ref)
+          _arguments -s $__agent_deck_common_opts \
+            '--print[only print the reference; type nothing]' \
+            '1:session:__agent_deck_sessions' \
+            '2:referenced session:__agent_deck_sessions' && ret=0
+          ;;
+        wait)
+          _arguments -s '--json[print one JSON event per line]' \
+            '--interval[poll interval]:duration:' \
+            '--since[count only a completion stamped at or after this]:since:(now any)' \
+            '--timeout[give up after this long; 0 waits without limit]:duration:' \
+            '1:session:__agent_deck_sessions' && ret=0
+          ;;
+        stop|unarchive|unset-parent)
           _arguments -s $__agent_deck_common_opts '1:session:__agent_deck_sessions' && ret=0
           ;;
         current)
           _arguments -s $__agent_deck_common_opts && ret=0
           ;;
         attach)
-          _arguments '1:session:__agent_deck_sessions' && ret=0
+          _arguments -s '--shell[open a shell before attaching]:shell:(tmux window)' \
+            '1:session:__agent_deck_sessions' && ret=0
           ;;
         focus)
           _arguments -s $__agent_deck_common_opts \
@@ -605,9 +699,10 @@ __agent_deck_session() {
         restart)
           _arguments -s $__agent_deck_common_opts \
             '--all[restart every active session]' \
-            '*--env[set an env var for the restarted session]:KEY=VALUE:' \
             '--force[restart even when the session looks busy]' \
+            '--fresh[start a new conversation (requires --if-stopped)]' \
             '--if-idle[only restart if session is idle]' \
+            '--if-stopped[only restart if the session has no live pane and is not queued]' \
             '1:session:__agent_deck_sessions' && ret=0
           ;;
         revive)
@@ -682,6 +777,8 @@ __agent_deck_session() {
             '--queue-worker[queue as a worker message]' \
             '--require-input-prompt[require an input prompt before sending]' \
             '--source[message source identifier]:source:' \
+            '--idempotency-key[deduplicate retries of the same send]:key:' \
+            '--message-sha256[refuse the send unless the message has this sha256]:sha256:' \
             '1:session:__agent_deck_sessions' \
             '*:message:' && ret=0
           ;;
@@ -1098,6 +1195,7 @@ __agent_deck_worktree() {
     'finish:merge the branch, remove the worktree and delete the session'
     'cleanup:find and remove orphaned worktrees/sessions'
     'trust-hooks:approve a repo'\''s .agent-deck/worktree-*.sh hooks'
+    'checkpoint:save, preview or restore a worktree checkpoint'
     'help:show worktree help'
   )
 
@@ -1129,6 +1227,14 @@ __agent_deck_worktree() {
             '--yes[skip confirmation]' \
             '1:repository:_files -/' && ret=0
           ;;
+        checkpoint)
+          _arguments -s \
+            '--expect[require the SHA256 printed by preview]:sha256:' \
+            '--note[plain text handoff file, up to 16 KiB]:file:_files' \
+            '--output[create a checkpoint at this path]:file:_files' \
+            '--path[new worktree path, outside the current checkout]:path:_files -/' \
+            '1:action:(save preview restore)' && ret=0
+          ;;
       esac
       ;;
   esac
@@ -1143,6 +1249,8 @@ __agent_deck_remote() {
     'add:register a remote agent-deck instance'
     'remove:remove a remote'
     'rm:remove a remote'
+    'destroy:destroy a remote sandbox'
+    'clear-chat-cache:clear the cached chat of a remote session'
     'list:list configured remotes'
     'ls:list configured remotes'
     'sessions:show sessions on remote(s)'
@@ -1164,13 +1272,19 @@ __agent_deck_remote() {
             '--profile[remote profile to use]:profile:' \
             '1:name:' '2:destination:_ssh_hosts' && ret=0
           ;;
-        remove|rm)
+        remove|rm|destroy)
           _arguments '1:remote:__agent_deck_remotes' && ret=0
+          ;;
+        clear-chat-cache)
+          _arguments -s '--json[output as JSON]' \
+            '1:remote:__agent_deck_remotes' \
+            '2:session:__agent_deck_remote_sessions' && ret=0
           ;;
         list|ls)
           _arguments -s '--json[output as JSON]' \
             '--check[check remote connectivity]' \
-            '--retry[retry failed remotes]' && ret=0
+            '--retry[retry failed remotes]' \
+            '--owner[only sandboxes owned by this person]:owner:' && ret=0
           ;;
         sessions)
           _arguments -s '--json[output as JSON]' \
@@ -1195,7 +1309,8 @@ __agent_deck_remote() {
             '1:remote:__agent_deck_remotes' && ret=0
           ;;
         attach)
-          _arguments '1:remote:__agent_deck_remotes' '2:session:__agent_deck_remote_sessions' && ret=0
+          _arguments -s '--shell[open a shell on the remote before attaching]:shell:(tmux window)' \
+            '1:remote:__agent_deck_remotes' '2:session:__agent_deck_remote_sessions' && ret=0
           ;;
         rename)
           _arguments '1:remote:__agent_deck_remotes' \
@@ -1253,8 +1368,8 @@ __agent_deck_conductor() {
             '--claude-md[CLAUDE.md file (claude agent only)]:file:_files' \
             '--shared-claude-md[shared CLAUDE.md file (claude agent only)]:file:_files' \
             '--no-clear-on-compact[let Claude compact instead of clearing]' \
-            '*--env[set an env var for the conductor]:KEY=VALUE:' \
             '--env-file[read env vars from a file]:file:_files' \
+            '--no-orders[do not install this host'\''s standing-orders timer]' \
             '1:name:__agent_deck_conductors' && ret=0
           ;;
         teardown)
@@ -1379,6 +1494,9 @@ __agent_deck_web() {
     '--push-test-every[send periodic push test notifications]:duration:' \
     '--push-vapid-subject[VAPID subject for web push]:subject:' \
     '--insecure-bind[allow a non-loopback bind with no --token (unsafe)]' \
+    '--no-auth[run a loopback server with no owner token (unsafe)]' \
+    '--phone-view[use the phone layout on phone-sized screens]' \
+    '--stream-remotes[comma-separated remotes whose status frames to carry]:remotes:' \
     '*--allowed-host[additional allowed host]:host:'
 }
 
@@ -1387,7 +1505,7 @@ __agent_deck_costs() {
   typeset -A opt_args
 
   _arguments -C \
-    '1:subcommand:((sync\:"sync cost data" summary\:"show a cost summary" recompute\:"recompute stored costs"))' \
+    '1:subcommand:((sync\:"sync cost data" summary\:"show a cost summary" recompute\:"recompute stored costs" daily\:"costs per day" sessions\:"costs per session" models\:"costs per model" groups\:"costs per group" budgets\:"budget status" projects\:"costs per project" accounts\:"costs per account"))' \
     '--days[number of days to include]:days:' \
     '--json[output as JSON]' \
     '--limit[cap the number of results]:count:' \
@@ -1398,7 +1516,13 @@ __agent_deck_costs() {
     args)
       case ${words[1]} in
         summary) _arguments -s '--json[output as JSON]' && ret=0 ;;
-        *) _arguments -s '(-n --dry-run)'{-n,--dry-run}'[show what would change]' && ret=0 ;;
+        sync) _arguments -s '--days[only transcripts changed in the last N days (0: all)]:days:' && ret=0 ;;
+        recompute) _arguments -s '(-n --dry-run)'{-n,--dry-run}'[show what would change]' && ret=0 ;;
+        *)
+          _arguments -s '--json[output as JSON]' \
+            '--days[number of days to include]:days:' \
+            '--limit[cap the number of results]:count:' \
+            '--period[period string]:period:' && ret=0 ;;
       esac
       ;;
   esac
@@ -1436,6 +1560,10 @@ __agent_deck_watcher() {
             '--secret[shared secret]:secret:' \
             '--secret-file[file holding the shared secret]:file:_files' \
             '--topic[topic to subscribe to]:topic:' \
+            '--no-secret[webhook only: accept unsigned local requests (not recommended)]' \
+            '--random-topic[generate a random topic for the ntfy or slack adapter]' \
+            '--server[adapter server URL]:url:' \
+            '--token-file[chmod-600 file holding an ntfy access token]:file:_files' \
             '1:kind:(webhook ntfy github slack)' && ret=0
           ;;
         list|status|routes) _arguments -s '--json[output as JSON]' && ret=0 ;;
@@ -1462,7 +1590,8 @@ __agent_deck_openclaw() {
           _arguments -s '--agent[agent to bridge]:tool:__agent_deck_tools' '--name[bridge name]:name:' && ret=0
           ;;
         send)
-          _arguments -s '--agent[agent to send to]:tool:__agent_deck_tools' '*:message:' && ret=0
+          _arguments -s '--agent[agent to send to]:tool:__agent_deck_tools' \
+            '--insecure[skip gateway TLS verification]' '*:message:' && ret=0
           ;;
         list|sync) _arguments -s '--json[output as JSON]' && ret=0 ;;
       esac
@@ -1517,7 +1646,7 @@ __agent_deck_telemetry() {
   typeset -A opt_args
 
   _arguments -C \
-    '1:subcommand:((status\:"show consent and telemetry state" enable\:"opt in to anonymous telemetry" disable\:"opt out and delete install id" preview\:"print the candidate JSON body" show-last\:"print the last sent report" reset-id\:"rotate the install id" help\:"show telemetry help"))' \
+    '1:subcommand:((status\:"show consent and telemetry state" enable\:"opt in to anonymous telemetry" disable\:"opt out and delete install id" preview\:"print the candidate JSON body" show-last\:"print the last sent report" reset-id\:"rotate the install id" schema\:"print the report schema" level\:"show or set the telemetry level" help\:"show telemetry help"))' \
     '*:: :->args' && ret=0
 
   case $state in
@@ -1551,10 +1680,8 @@ __agent_deck_deepseek() {
   return ret
 }
 
-_agent-deck "$@"
-
 # ---------------------------------------------------------------------------
-# New command handlers added in v1.16.30
+# Command handlers added by upstream drift updates
 # ---------------------------------------------------------------------------
 
 __agent_deck_file() {
@@ -1620,7 +1747,11 @@ __agent_deck_msg() {
 __agent_deck_open() {
   _arguments -s \
     '--browser-profile[browser profile]:profile:' \
+    '--json[print one JSON object]' \
+    '--last[open the newest page this session opened again]' \
+    '--list[list the pages this session opened, newest first]' \
     '--session[session id]:session:__agent_deck_sessions' \
+    '--show[print one opened page as a self-contained HTML document]:page:' \
     '--wait[wait duration]:duration:' \
     '1:session:__agent_deck_sessions'
 }
@@ -1687,47 +1818,311 @@ __agent_deck_config() {
   return ret
 }
 
-# `agent-deck events` — exposed as top-level `agent-deck` command in main.go's switch.
+# The extractor names these flag sets `agent-deck events …`, but the command
+# itself is plain `events`.
 __agent_deck_events() {
   local curcontext=$curcontext state line ret=1
   typeset -A opt_args
   _arguments -C \
-    '1:subcommand:((events\:"access the agent-deck event bus"))' \
+    '1:operation:((follow\:"follow the event stream" publish\:"publish an event" stats\:"show bus stats"))' \
     '*:: :->args' && ret=0
   [[ $state == args ]] && {
     case ${words[1]} in
-      events)
-        _arguments -C \
-          '1:operation:((follow\:"follow the event stream" publish\:"publish an event" stats\:"show bus stats"))' \
-          '*:: :->eargs' && ret=0
-        [[ $state == eargs ]] && {
-          case ${words[1]} in
-            follow)
-              _arguments -s \
-                '--bus[bus name]:bus:' \
-                '--json[output as JSON]' \
-                '--jsonl[output as JSON lines]' \
-                '--kind[event kind filter]:kind:' \
-                '--profile[profile]:profile:__agent_deck_profiles' \
-                '--read-only[read-only mode]' \
-                '--session[session filter]:session:__agent_deck_sessions' && ret=0 ;;
-            publish)
-              _arguments -s \
-                '--data[event data (JSON)]:data:' \
-                '--data-file[read data from file]:file:_files' \
-                '--from-remote[publish from a remote]' \
-                '--json[output as JSON]' \
-                '--kind[event kind]:kind:' \
-                '--profile[profile]:profile:__agent_deck_profiles' \
-                '--session[session id]:session:__agent_deck_sessions' && ret=0 ;;
-            stats)
-              _arguments -s \
-                '--bus[bus name]:bus:' \
-                '--json[output as JSON]' \
-                '--read-only[read-only mode]' && ret=0 ;;
-          esac
-        } ;;
+      follow)
+        _arguments -s \
+          '--bus[bus name]:bus:' \
+          '--json[output as JSON]' \
+          '--jsonl[output as JSON lines]' \
+          '--kind[event kind filter]:kind:' \
+          '--profile[profile]:profile:__agent_deck_profiles' \
+          '--read-only[read-only mode]' \
+          '--session[session filter]:session:__agent_deck_sessions' && ret=0 ;;
+      publish)
+        _arguments -s \
+          '--data[event data (JSON)]:data:' \
+          '--data-file[read data from file]:file:_files' \
+          '--from-remote[publish from a remote]' \
+          '--json[output as JSON]' \
+          '--kind[event kind]:kind:' \
+          '--profile[profile]:profile:__agent_deck_profiles' \
+          '--session[session id]:session:__agent_deck_sessions' && ret=0 ;;
+      stats)
+        _arguments -s \
+          '--bus[bus name]:bus:' \
+          '--json[output as JSON]' \
+          '--read-only[read-only mode]' && ret=0 ;;
     esac
   }
   return ret
 }
+
+# One flag set serves every `ask` subcommand, so each is offered all of them.
+__agent_deck_ask() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '1:subcommand:((secret\:"ask the owner for a secret" choice\:"ask the owner to pick an option" text\:"ask the owner for text" deliver\:"deliver an answered request" cancel\:"cancel a request" show\:"show one request" list\:"list requests" answer\:"answer a request" help\:"show ask help"))' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    _arguments -s \
+      '--all[include finished requests kept for 24 h]' \
+      '--by[who cancels]:by:(app tui terminal)' \
+      '--fallback-after[print the terminal fallback when no dialog showed the request by then]:duration:' \
+      '--json[print the result as JSON]' \
+      '--no-fallback[exit 5 instead of the terminal fallback]' \
+      '--nonce[the nonce the dialog announced]:nonce:' \
+      '*--option[an option (repeat: 2 to 6)]:option:' \
+      '--reason[why you ask, shown to the owner]:reason:' \
+      '--replace[replace an existing vault name]' \
+      '--session[asking session id or title]:session:__agent_deck_sessions' \
+      '--unshown[cancel a request no dialog showed]' \
+      '--wait[how long the request stays open (at most 30m)]:duration:' && ret=0
+  }
+  return ret
+}
+
+__agent_deck_connect() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  local -a subcmds
+  subcmds=(
+    'list:list connected assistants'
+    'ls:list connected assistants'
+    'revoke:revoke an assistant token'
+    'audit:show calls made with assistant tokens'
+    'serve:serve the stdio bridge for an assistant'
+    'test:test an assistant connection'
+    'help:show connect help'
+    'any:any assistant (it sets itself up)'
+    'hermes:Hermes Agent'
+    'openclaw:OpenClaw'
+    'grok:Grok (xAI API, remote MCP)'
+    'claude:Claude Code / Claude Desktop'
+    'chatgpt:ChatGPT (via Codex CLI or the Responses API)'
+    'codex:Codex CLI'
+    'slack:Slack bot (HTTP API)'
+    'telegram:Telegram bot (HTTP API)'
+    'mcp:any MCP client (generic)'
+  )
+  _arguments -C '1:subcommand:->subcmd' '*:: :->args' && ret=0
+  case $state in
+    subcmd) _describe -t connect-commands 'connect command' subcmds && ret=0 ;;
+    args)
+      case ${words[1]} in
+        list|ls|revoke) _arguments -s '--json[output as JSON]' && ret=0 ;;
+        audit)
+          _arguments -s '--json[output as JSON]' \
+            '-n[number of entries]:count:' \
+            '--name[only calls by this token name]:name:' && ret=0 ;;
+        serve)
+          _arguments -s '--token-file[file holding the assistant token]:file:_files' && ret=0 ;;
+        test)
+          _arguments -s '--json[output as JSON]' \
+            '--name[test the token saved for this name]:name:' \
+            '--token-file[file holding the assistant token]:file:_files' \
+            '--url[test over HTTP against this agent-deck web URL]:url:' && ret=0 ;;
+        *)
+          _arguments -s '--json[print the connection as JSON]' \
+            '--name[token name (default: the assistant)]:name:' \
+            '--scopes[comma-separated scopes]:scopes:_sequence compadd - read send approve launch' \
+            '--url[agent-deck web URL the assistant reaches]:url:' && ret=0 ;;
+      esac ;;
+  esac
+  return ret
+}
+
+__agent_deck_feedback() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '1:subcommand:((bug\:"report a bug" idea\:"suggest an idea" mine\:"list your reports" fixed\:"answer whether a report is fixed for you" agent-consent\:"allow or stop agent reports"))' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    case ${words[1]} in
+      mine)
+        _arguments -s '--json[JSON output]' '--help[show help]' \
+          '--error[error text to match]:error:' && ret=0 ;;
+      agent-consent)
+        _arguments -s '--help[show help]' '--off[turn agent reports off]' && ret=0 ;;
+      fixed)
+        _arguments -s \
+          '--again[post another answer on a report already answered]' \
+          '--comment[optional one-line comment]:comment:' \
+          '--dry-run[print the exact comment; send nothing]' \
+          '--error[error text to match]:error:' \
+          '--fixed[it is fixed for me]' \
+          '--from-agent[an agent session answers; never prompts]' \
+          '--help[show help]' \
+          '--json[JSON output; never prompts]' \
+          '--not-fixed[it is still broken for me]' \
+          '--number[report number]:number:' \
+          '--yes[post without the y/N prompt]' && ret=0 ;;
+      *)
+        _arguments -s \
+          '--dry-run[preview the issue without sending it]' \
+          '--expected[what you expected]:text:' \
+          '--from-agent[an agent session files it]' \
+          '--help[show help]' \
+          '--issue[file exactly this previewed issue (JSON file, or - for stdin)]:file:_files' \
+          '--json[machine output; never prompts]' \
+          '--no-open[print the prefilled URL instead of opening a browser]' \
+          '--steps[steps to reproduce]:text:' \
+          '--surface[where the report is filed from]:surface:(cli tui mac\ app)' \
+          '--title[one-line title]:title:' \
+          '--tool[agent tool involved]:tool:__agent_deck_tools' \
+          '--what[what happened]:text:' \
+          '--yes[confirm sending]' && ret=0 ;;
+    esac
+  }
+  return ret
+}
+
+__agent_deck_orders() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '1:subcommand:((list\:"list standing orders" ls\:"list standing orders" add\:"add a standing order" pause\:"pause an order" resume\:"resume an order" rm\:"remove an order" remove\:"remove an order" tick\:"run due orders now" install\:"install the orders timer" uninstall\:"remove the orders timer"))' \
+    '--conductor[conductor name]:conductor:__agent_deck_conductors' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    case ${words[1]} in
+      list|ls)
+        _arguments -s '--json[print JSON]' \
+          '--conductor[conductor name]:conductor:__agent_deck_conductors' && ret=0 ;;
+      add)
+        _arguments -s \
+          '--active[active window, e.g. 08:00-22:00 Europe/Berlin]:window:' \
+          '--ask-first[actions the conductor must ask the owner before]:actions:' \
+          '--check[shell command whose output is watched]:command:' \
+          '--conductor[conductor name]:conductor:__agent_deck_conductors' \
+          '--do[what the conductor should do when the output changes]:instruction:' \
+          '--every[how often: 15m, 2h, 1d]:interval:' \
+          '--expires[last day the order runs (YYYY-MM-DD)]:date:' \
+          '--max-wakes-per-day[wake cap per day]:count:' && ret=0 ;;
+      tick)
+        _arguments -s '--all[every conductor on this host]' \
+          '--conductor[conductor name]:conductor:__agent_deck_conductors' \
+          '--json[print JSON]' \
+          '--source[trigger source the wakes are tagged with]:source:' && ret=0 ;;
+      *)
+        _arguments -s '--conductor[conductor name]:conductor:__agent_deck_conductors' && ret=0 ;;
+    esac
+  }
+  return ret
+}
+
+__agent_deck_secret() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '1:subcommand:((set\:"store a secret" add\:"store a secret" list\:"list secret names" ls\:"list secret names" rm\:"delete a secret" remove\:"delete a secret" delete\:"delete a secret" push\:"copy a secret to a remote" help\:"show secret help"))' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    case ${words[1]} in
+      set|add)
+        _arguments -s '--from-env[read the value from this environment variable]:variable:_parameters' \
+          '--quiet[print nothing on success]' '1:name:' && ret=0 ;;
+      list|ls) _arguments -s '--json[JSON output]' && ret=0 ;;
+      push)
+        _arguments -s '--as[store under this name on the remote]:name:' \
+          '1:name:' '2:remote:__agent_deck_remotes' && ret=0 ;;
+    esac
+  }
+  return ret
+}
+
+__agent_deck_stats() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  local -a filters
+  filters=(
+    '--account[only these accounts (comma-separated)]:accounts:'
+    '--all[include archived sessions]'
+    '--fleet[the fleet view of every box]'
+    '--from[with --fleet: directory of box snapshots]:dir:_files -/'
+    '--group[only these groups and their subgroups]:group:__agent_deck_groups'
+    '--json[full record as JSON]'
+    '--markdown[Markdown tables]'
+    '--since[only sessions active within this duration]:duration:'
+    '--status[only these statuses (comma-separated)]:statuses:'
+    '--tool[only these tools (comma-separated)]:tool:__agent_deck_tools'
+  )
+  _arguments -C $filters \
+    '1:view:((sessions\:"one line per session (default)" costs\:"tokens and cost per project, account and tool" status\:"sessions per status, time in each today" security\:"probe the host now and show what is new" harnesses\:"what each harness can report" errors\:"per-session error kinds and links" collect\:"write a stats snapshot" help\:"show stats help"))' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    case ${words[1]} in
+      collect)
+        _arguments -s '--print[also write the snapshot JSON to stdout]' \
+          '--reason[why the snapshot was taken]:reason:' \
+          '--step[collection step]:step:' && ret=0 ;;
+      *) _arguments -s $filters && ret=0 ;;
+    esac
+  }
+  return ret
+}
+
+# One flag set serves every `todo` subcommand.
+__agent_deck_todo() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '1:subcommand:((add\:"add an item" list\:"list items" ls\:"list items" done\:"mark an item done" undo\:"mark an item not done" remove\:"remove an item" rm\:"remove an item" help\:"show todo help"))' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    _arguments -s '--all[include done items]' \
+      '--json[print one JSON object]' \
+      '--session[session the item belongs to]:session:__agent_deck_sessions' \
+      '--source[where the change came from]:source:(voice cli phone mac tui)' && ret=0
+  }
+  return ret
+}
+
+__agent_deck_trace() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '--json[output as JSON]' \
+    '--limit[traces to list when no session is given]:count:' \
+    '1:subcommand or session:->first' \
+    '*:: :->args' && ret=0
+  case $state in
+    first)
+      _alternative \
+        'subcommands:subcommand:((stats\:"span statistics" ingest\:"ingest pending spans" help\:"show trace help"))' \
+        'sessions:session:__agent_deck_sessions' && ret=0 ;;
+    args)
+      case ${words[1]} in
+        stats)
+          _arguments -s '--json[output as JSON]' \
+            '--since[only spans started within this window]:duration:' \
+            '--tool[only this agent tool]:tool:__agent_deck_tools' && ret=0 ;;
+        ingest) _arguments -s '--json[output as JSON]' && ret=0 ;;
+      esac ;;
+  esac
+  return ret
+}
+
+__agent_deck_voice() {
+  local curcontext=$curcontext state line ret=1
+  typeset -A opt_args
+  _arguments -C \
+    '1:subcommand:((state\:"voice state: on/off, phase, mic target" do\:"turn a heard sentence into a deck action" home\:"the voice home session" relay\:"publish voice state and forward it to stream hosts" mirror-in\:"receive the relay voice state on stdin" result-publish\:"publish the desk result as a voice.result frame" help\:"show voice help"))' \
+    '*:: :->args' && ret=0
+  [[ $state == args ]] && {
+    case ${words[1]} in
+      relay)
+        _arguments -s '--dir[voice state dir]:dir:_files -/' \
+          '--self[this machine'\''s name as the remotes'\'' configs name it]:name:' \
+          '--to[comma-separated remote names to forward to]:remotes:__agent_deck_remotes' && ret=0 ;;
+      mirror-in)
+        _arguments -s '--dir[voice state dir]:dir:_files -/' && ret=0 ;;
+      result-publish)
+        _arguments -s '--from[the client the sentence came from]:client:(mac glasses phone text)' && ret=0 ;;
+      *) _arguments -s '--json[output as JSON]' && ret=0 ;;
+    esac
+  }
+  return ret
+}
+
+_agent-deck "$@"

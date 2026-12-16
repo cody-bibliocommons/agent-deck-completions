@@ -34,6 +34,10 @@ VALID_VERSION = re.compile(r'^v[0-9]+\.[0-9]+\.[0-9]+$')
 # scanning them would report every finding twice, against the wrong paths.
 SKIP_DIRS = {'.git', '.claude'}
 
+# pre-commit pins each hook repo with `rev: vX.Y.Z`. Those are versions of the
+# hook tools, not claims about agent-deck.
+SKIP_FILES = {REPO / '.pre-commit-config.yaml'}
+
 
 def declared_version() -> str:
     version = VERSION_FILE.read_text().strip()
@@ -45,7 +49,7 @@ def declared_version() -> str:
 def scannable_files() -> list[Path]:
     files = []
     for path in sorted(REPO.rglob('*')):
-        if not path.is_file() or path == VERSION_FILE:
+        if not path.is_file() or path == VERSION_FILE or path in SKIP_FILES:
             continue
         if SKIP_DIRS.intersection(path.relative_to(REPO).parts):
             continue

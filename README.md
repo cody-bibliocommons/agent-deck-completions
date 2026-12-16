@@ -8,7 +8,7 @@ Tab completion for **zsh** and **bash** covering
 manager for AI coding agents.
 
 The option lists come from agent-deck's own `flag.NewFlagSet` definitions in
-`cmd/agent-deck/*.go` (v1.16.30), so they match what the binary parses rather
+`cmd/agent-deck/*.go` (v1.16.45), so they match what the binary parses rather
 than what its help text claims. [AGENTS.md](AGENTS.md) covers how to regenerate
 them after an upstream release.
 
@@ -46,7 +46,7 @@ have yet — which agent-deck rejects with `flag provided but not defined`. If y
 are pinned to an older release, check out the tag that matches it:
 
 ```bash
-git checkout agent-deck-v1.16.30   # git tag --list 'agent-deck-*' to see them
+git checkout agent-deck-v1.16.45   # git tag --list 'agent-deck-*' to see them
 ```
 
 The symlinks follow the checkout, so nothing needs reinstalling. `git checkout
@@ -100,7 +100,7 @@ lists the *work* profile's sessions):
 | conductors | `conductor list --json` |
 | experiments | `try --list --json` |
 | git branches (`-w`, `--worktree`, `--into`) | `git for-each-ref refs/heads` |
-| tools (`-c`, `--cmd`, `--agent`) | built-in list: claude, codex, gemini, opencode, copilot, crush, cursor, hermes, kiro-cli, pi, shell |
+| tools (`-c`, `--cmd`, `--agent`, `--tool`) | built-in list: claude, codex, deepseek, gemini, muse, omp, opencode, opencode2, copilot, crush, cursor, hermes, kiro-cli, pi, antigravity, kimi, devin, shell |
 | `session set` fields, `--location`, `--tier`, `--choice`, on/off | built-in enums |
 | `--threshold` (`status --stale`) | 24h, 48h, 168h — suggestions, not the valid set; any Go duration works |
 
@@ -117,11 +117,11 @@ those out unless a command has nothing else.
 
 | Command | Arguments | Options |
 |---|---|---|
-| `add` | `[path]` | `-c/--cmd -t/--title -g/--group -p/--parent --model -w/--worktree -b/--new-branch --location --mcp --plugin --channel --extra-arg -Q/--quick --attach --account --sandbox --sandbox-image --ssh --remote-path --wrapper --yolo --gemini-yolo --title-lock --no-title-sync --no-parent --no-channel-link --no-transition-notify --resume-session --tmux-socket` |
-| `launch` | `[path]` | everything in `add` except the ssh/sandbox/quick set, plus `-m/--message --message-file --assert-done --no-assert-done --no-wait --idle-timeout --inherit-group --inherit-telegram-env --wrapper` |
+| `add` | `[path]` | `-c/--cmd -t/--title -g/--group -p/--parent --model -w/--worktree -b/--new-branch --location --mcp --plugin --channel --extra-arg -Q/--quick --attach --account --sandbox --sandbox-image --ssh --remote-path --wrapper --yolo --gemini-yolo --auto --install-codex-hooks --trust-folder --title-lock --no-title-sync --no-parent --no-channel-link --no-transition-notify --resume-session --tmux-socket` |
+| `launch` | `[path]` | everything in `add` except the ssh/sandbox/quick set, plus `-m/--message --message-file --assert-done --no-assert-done --no-wait --idle-timeout --inherit-group --inherit-telegram-env --wrapper --auto --install-codex-hooks --trust-folder --no-tag` |
 | `try` | `<name>` | `-c/--cmd -l/--list --no-session --sandbox` |
-| `list`, `ls` |  | `--json --all` |
-| `remove`, `rm` | `<id\|title>` | |
+| `list`, `ls` |  | `--json --all --cached --no-archived` |
+| `remove`, `rm` | `<id\|title>` | `--force` |
 | `rename`, `mv` | `<id\|title> <new-title>` | |
 | `status` |  | `-v/--verbose --stale --threshold` |
 | `session` | see below | |
@@ -130,21 +130,36 @@ those out unless a command has nothing else.
 | `skill` | `list`, `attached [id]`, `attach <id> <skill>`, `detach <id> <skill>`, `source list\|add\|remove` | `--source --restart`; `source add`: `--description` |
 | `plugin` | `list`, `attached [id]`, `attach <id> <plugin>`, `detach <id> <plugin>` | `--restart --no-channel-link` |
 | `group` | `list`, `show\|info <name>`, `create <name>`, `update <name>`, `delete <name>`, `move <id> <group>`, `change <group> [dest]`, `reorder <name>` | `--resolved --parent --default-path --clear-default-path --max-concurrent --force --to-profile -u/--up -d/--down -p/--position` |
-| `worktree`, `wt` | `list`, `info <session>`, `finish <session>`, `cleanup`, `trust-scripts <repo>` | `finish`: `--into --no-merge --keep-branch --force --abort`; `cleanup`: `--force`; `trust-scripts`: `--revoke` |
-| `remote` | `add <name> <user@host>`, `remove <name>`, `list`, `sessions [name]`, `attach <name> <session>`, `rename <name> <session> <title>`, `update [name]` | `add`: `--agent-deck-path --profile` |
-| `conductor` | `setup <name>`, `teardown <name>`, `status [name]`, `list`, `move <name>`, `migrate-dir <path>` | `setup`: `--agent --description --heartbeat --no-heartbeat --heartbeat-idle-minutes --heartbeat-rules-md --instructions-md --shared-instructions-md --policy-md --shared-policy-md --claude-md --shared-claude-md --no-clear-on-compact --env --env-file`; `teardown`: `--all --remove`; `move`: `--to-profile --force`; `migrate-dir`: `--apply --from --force` |
+| `worktree`, `wt` | `list`, `info <session>`, `finish <session>`, `cleanup`, `trust-scripts <repo>`, `checkpoint save\|preview\|restore` | `finish`: `--into --no-merge --keep-branch --force --abort`; `cleanup`: `--force`; `trust-scripts`: `--revoke`; `checkpoint`: `--expect --note --output --path` |
+| `remote` | `add <name> <user@host>`, `remove <name>`, `list`, `sessions [name]`, `attach <name> <session>`, `rename <name> <session> <title>`, `update [name]`, `destroy <name>`, `clear-chat-cache <name> <session>` | `add`: `--agent-deck-path --profile`; `list`: `--owner`; `attach`: `--shell` |
+| `conductor` | `setup <name>`, `teardown <name>`, `status [name]`, `list`, `move <name>`, `migrate-dir <path>` | `setup`: `--agent --description --heartbeat --no-heartbeat --heartbeat-idle-minutes --heartbeat-rules-md --instructions-md --shared-instructions-md --policy-md --shared-policy-md --claude-md --shared-claude-md --no-clear-on-compact --env-file --no-orders`; `teardown`: `--all --remove`; `move`: `--to-profile --force`; `migrate-dir`: `--apply --from --force` |
 | `profile` | `list`, `create <name>`, `delete <name>`, `default [name]` | |
-| `web` |  | `--listen --token --read-only --no-tui --push --push-test-every --push-vapid-subject --insecure-bind` |
-| `costs` | `sync`, `summary`, `recompute` | `-n/--dry-run` |
-| `watcher` | `create <kind>`, `import`, `start`, `stop`, `list`, `status`, `test`, `routes`, `install-skill` | `create`: `--name --port --secret --secret-file --topic` |
-| `openclaw`, `oc` | `sync`, `bridge`, `status`, `list`, `send` | `--agent --name` |
+| `web` |  | `--listen --token --read-only --no-tui --push --push-test-every --push-vapid-subject --insecure-bind --no-auth --phone-view --stream-remotes` |
+| `costs` | `sync`, `summary`, `recompute`, `daily`, `sessions`, `models`, `groups`, `budgets`, `projects`, `accounts` | `--days --limit --period`; `recompute`: `-n/--dry-run` |
+| `watcher` | `create <kind>`, `import`, `start`, `stop`, `list`, `status`, `test`, `routes`, `install-skill` | `create`: `--name --port --secret --secret-file --topic --no-secret --random-topic --server --token-file` |
+| `openclaw`, `oc` | `sync`, `bridge`, `status`, `list`, `send` | `--agent --name`; `send`: `--insecure` |
 | `inbox` | `drain [id]` | `--json` |
-| `hooks`, `codex-hooks`, `gemini-hooks`, `hermes-hooks`, `cursor-hooks` | `install`, `uninstall`, `status` | |
+| `hooks`, `codex-hooks`, `gemini-hooks`, `hermes-hooks`, `cursor-hooks`, `kimi-hooks`, `tmux-hooks`, `pi-hooks` | `install`, `uninstall`, `status` | |
 | `telegram-doctor` |  | `--json --quiet` |
 | `update` |  | `--check --version` |
 | `migrate-paths` |  | `--dry-run --force` |
 | `uninstall` |  | `--dry-run --keep-data --keep-tmux-config -y` |
-| `version`, `help`, `debug-dump`, `feedback` |  | |
+| `events` | `follow`, `publish`, `stats` | `--bus --kind --session --profile --jsonl --read-only --data --data-file --from-remote` |
+| `ask` | `secret`, `choice`, `text`, `deliver`, `cancel`, `show`, `list`, `answer` | `--option --reason --session --wait --fallback-after --no-fallback --nonce --by --replace --unshown --all` |
+| `connect` | `<assistant>`, `list`, `revoke`, `audit`, `serve`, `test` | `--name --scopes --url --token-file -n` |
+| `discover` |  | `--days --limit` |
+| `feedback` | `bug`, `idea`, `mine`, `fixed`, `agent-consent` | `--title --what --expected --steps --tool --surface --issue --dry-run --no-open --from-agent --yes`; `fixed`: `--fixed --not-fixed --again --comment --number` |
+| `needs-me` |  | `--timeout` |
+| `orders` | `list`, `add`, `pause`, `resume`, `rm`, `tick`, `install`, `uninstall` | `--conductor`; `add`: `--check --do --every --active --ask-first --expires --max-wakes-per-day`; `tick`: `--all --source` |
+| `perf` |  | `--since` |
+| `secret`, `secrets` | `set <name>`, `list`, `rm <name>`, `push <name> <remote>` | `set`: `--from-env --quiet`; `push`: `--as` |
+| `stats` | `sessions`, `costs`, `status`, `security`, `harnesses`, `errors`, `collect` | `--tool --group --account --status --all --since --fleet --from --markdown`; `collect`: `--print` |
+| `switch` | `<id\|title>` | `--no-attach --wait` |
+| `todo` | `add`, `list`, `done`, `undo`, `remove` | `--all --session --source` |
+| `trace` | `[session]`, `stats`, `ingest` | `--limit`; `stats`: `--since --tool` |
+| `voice` | `state`, `do`, `home`, `relay`, `mirror-in`, `result-publish` | `relay`: `--dir --self --to`; `result-publish`: `--from` |
+| `whats-new` |  | `--since --mark-seen` |
+| `version`, `help`, `debug-dump` |  | |
 
 ### `session` subcommands
 
@@ -152,13 +167,14 @@ those out unless a command has nothing else.
 `fork` `handoff` `attach` `focus` `show` `current` `set` `switch-account`
 `move`/`mv` `send` `send-keys` `approve` `output` `children` `search`
 `set-parent` `unset-parent` `update` `set-transition-notify` `set-title-lock`
+`ref` `wait`
 
 | Subcommand | Notable options |
 |---|---|
-| `start <id>` | `-m/--message --message-file --attach --yolo` |
+| `start <id>` | `-m/--message --message-file --attach --yolo --auto` |
 | `remove <id>` | `--force --all-errored --prune-worktree` |
 | `cleanup` | `--days --dry-run -y/--yes --force --include-archived --prune-worktree` |
-| `restart [id]` | `--all --env KEY=VALUE --force` |
+| `restart [id]` | `--all --force --if-idle --if-stopped --fresh` |
 | `revive` | `--all --name` |
 | `fork <id>` | `-t/--title -g/--group -w/--worktree -b/--new-branch --sandbox --sandbox-image --with-state --with-state-and-gitignored` |
 | `handoff <id>` | `--max-chars --out` |
