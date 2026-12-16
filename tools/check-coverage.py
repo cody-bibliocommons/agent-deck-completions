@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 # Flags of commands the completions deliberately do not offer at all: internal
 # plumbing (hook-handler, codex-notify, notify-daemon, run-task, mcp-proxy,
-# creds-refresh) and the interactive `feedback` prompt.
+# creds-refresh).
 OMITTED = {
     'config-dir': 'creds-refresh, internal',
     'endpoint': 'creds-refresh, internal',

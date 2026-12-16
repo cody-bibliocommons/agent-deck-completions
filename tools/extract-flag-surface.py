@@ -34,19 +34,25 @@ TOOL_VALUES = re.compile(r'builtinToolValues\s*=\s*\[\]string\{([^}]*)\}', re.S)
 
 
 def top_level_commands(main_go: Path) -> list[str]:
-    """Command names from the `switch args[0]` dispatch, ignoring nested switches."""
-    lines = main_go.read_text().splitlines()
-    start = next(i for i, line in enumerate(lines) if 'switch args[0] {' in line)
+    """Command names from every `switch args[0]` dispatch, ignoring nested switches.
 
-    commands, depth = [], 0
-    for line in lines[start + 1:]:
-        if depth == 0:
-            match = CASE_LABELS.match(line)
-            if match:
-                commands += re.findall(r'"([^"]*)"', match.group(1))
-        depth += line.count('{') - line.count('}')
-        if depth < 0:                      # closing brace of the switch itself
-            break
+    main.go has more than one: a small early switch routes `file` before the
+    telemetry setup, and the main one routes everything else.
+    """
+    lines = main_go.read_text().splitlines()
+    starts = [i for i, line in enumerate(lines) if 'switch args[0] {' in line]
+
+    commands = []
+    for start in starts:
+        depth = 0
+        for line in lines[start + 1:]:
+            if depth == 0:
+                match = CASE_LABELS.match(line)
+                if match:
+                    commands += re.findall(r'"([^"]*)"', match.group(1))
+            depth += line.count('{') - line.count('}')
+            if depth < 0:                  # closing brace of the switch itself
+                break
     return sorted(set(commands))
 
 

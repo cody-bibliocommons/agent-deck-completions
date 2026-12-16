@@ -157,6 +157,20 @@ expect 'agent-deck session set-title-lock x ' 'on off'
 expect_live 'agent-deck skill list --source ' 'claude-global'
 expect 'agent-deck session set x '            'title path command'
 
+# Commands and flags from the v1.16.45 drift update.
+expect 'agent-deck events '                    'follow publish stats'
+expect 'agent-deck events follow --'           '--jsonl'
+expect 'agent-deck stats '                     'sessions costs status security harnesses errors'
+expect 'agent-deck connect '                   'claude'
+expect 'agent-deck orders add --'              '--max-wakes-per-day'
+expect 'agent-deck session restart --'         '--fresh --if-idle --if-stopped'
+expect 'agent-deck worktree checkpoint '       'save preview restore'
+expect 'agent-deck add -c '                    'antigravity kimi devin'
+expect 'agent-deck session attach --shell '    'tmux window'
+# -n takes a count under `connect audit` but is --dry-run under `costs recompute`.
+expect_empty 'agent-deck connect audit -n '
+expect 'agent-deck costs recompute -n --'      '--dry-run'
+
 # free-text options must not fall back to filename completion
 expect_empty 'agent-deck add -t '
 expect_empty 'agent-deck session send-keys x --named-key '

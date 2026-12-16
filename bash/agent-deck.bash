@@ -1,7 +1,7 @@
 # bash completion for agent-deck — terminal session manager for AI coding agents
 #   https://github.com/asheshgoplani/agent-deck
 #
-# Generated against agent-deck v1.16.30 (commands and flags taken from the CLI's
+# Generated against agent-deck v1.16.45 (commands and flags taken from the CLI's
 # own flag sets in cmd/agent-deck/*.go).
 #
 # Install: see README.md — either
@@ -58,8 +58,10 @@ __agent_deck_complete_arguments_of() {
     add)                    __agent_deck_add ;;
     launch)                 __agent_deck_launch ;;
     try)                    __agent_deck_try ;;
-    list|ls)                __agent_deck_words '--json --all --include-superseded' ;;
-    remove|rm|rename|mv)    __agent_deck_session_by_name ;;
+    list|ls)                __agent_deck_words '--json --all --include-superseded
+                              --cached --no-archived' ;;
+    remove|rm)              __agent_deck_session_by_name --force ;;
+    rename|mv)              __agent_deck_session_by_name ;;
     status)                 __agent_deck_words "$__agent_deck_common_opts -v --verbose
                             --stale --threshold" ;;
     session)                __agent_deck_session ;;
@@ -91,7 +93,7 @@ __agent_deck_complete_arguments_of() {
     migrate-paths)          __agent_deck_words '--dry-run --force' ;;
     uninstall)              __agent_deck_words '--dry-run --keep-data --keep-tmux-config -y' ;;
     help)                   __agent_deck_offer_subcommands "$__agent_deck_commands" ;;
-    hooks|codex-hooks|gemini-hooks|hermes-hooks|cursor-hooks)
+    hooks|codex-hooks|gemini-hooks|hermes-hooks|cursor-hooks|kimi-hooks|tmux-hooks|pi-hooks)
                             __agent_deck_offer_subcommands 'install uninstall status' ;;
     file)                   __agent_deck_file ;;
     browser)                __agent_deck_browser ;;
@@ -101,16 +103,36 @@ __agent_deck_complete_arguments_of() {
     limits)                 __agent_deck_words '--json' ;;
     msg)                    __agent_deck_msg ;;
     open)                   __agent_deck_open ;;
+    switch)                 __agent_deck_switch ;;
     system)                 __agent_deck_system ;;
     triggers)               __agent_deck_triggers ;;
     usage)                  __agent_deck_usage ;;
     config)                 __agent_deck_config ;;
-    agent-deck)             __agent_deck_events ;;
+    events)                 __agent_deck_events ;;
+    ask)                    __agent_deck_ask ;;
+    connect)                __agent_deck_connect ;;
+    discover)               __agent_deck_words '--days --json --limit' ;;
+    feedback)               __agent_deck_feedback ;;
+    needs-me)               __agent_deck_words '--json --timeout' ;;
+    orders)                 __agent_deck_orders ;;
+    perf)                   __agent_deck_words '--json --since' ;;
+    secret|secrets)         __agent_deck_secret ;;
+    stats)                  __agent_deck_stats ;;
+    todo)                   __agent_deck_todo ;;
+    trace)                  __agent_deck_trace ;;
+    voice)                  __agent_deck_voice ;;
+    whats-new)              __agent_deck_words '--error --help --json --mark-seen --since' ;;
+    recall)                 __agent_deck_offer_subcommands 'search sessions show timeline
+                              follow open context enrich export import pull mcp status
+                              backfill sweep gc rebuild' ;;
+    provider)               __agent_deck_offer_subcommands 'list ls test connect disconnect' ;;
+    completion)             __agent_deck_offer_subcommands 'bash zsh fish' ;;
   esac
 }
 
 __agent_deck_add() {
-  __agent_deck_offer_options "$__agent_deck_create_opts -Q --quick --attach
+  __agent_deck_offer_options "$__agent_deck_create_opts -Q --quick --attach --auto
+    --install-codex-hooks --trust-folder
     --account --capabilities --create-dir --effort --no-identity --sandbox
     --sandbox-image --ssh --remote-path --startup-query --wrapper --yolo
     --gemini-yolo" && return
@@ -122,7 +144,8 @@ __agent_deck_launch() {
     --message-file --assert-done --no-assert-done --no-wait --idle-timeout
     --inherit-group --inherit-telegram-env --wrapper --account --capabilities
     --create-dir --effort --ignore-budget --no-identity --sandbox
-    --sandbox-image --startup-query --yolo" && return
+    --sandbox-image --startup-query --yolo --auto --install-codex-hooks
+    --trust-folder --no-tag" && return
   __agent_deck_dirs
 }
 
@@ -132,9 +155,10 @@ __agent_deck_try() {
   __agent_deck_dyn experiments
 }
 
-# `remove`, `rm`, `rename` and `mv` all take one session and nothing else.
+# `remove`, `rm`, `rename` and `mv` all take one session. $1 adds options
+# beyond the common ones (`remove` also takes --force).
 __agent_deck_session_by_name() {
-  __agent_deck_offer_options "$__agent_deck_common_opts" && return
+  __agent_deck_offer_options "$__agent_deck_common_opts ${1-}" && return
   (( npos == 1 )) && __agent_deck_dyn sessions
 }
 
@@ -150,14 +174,14 @@ __agent_deck_session() {
   case ${pos[1]-} in
     start)
       opts="$__agent_deck_common_opts -m --message --message-file --attach --yolo
-             --no-wait --ignore-budget" ;;
+             --no-wait --ignore-budget --auto" ;;
     remove)
       opts="$__agent_deck_common_opts --force --all-errored --prune-worktree" ;;
     cleanup|prune)
       opts="$__agent_deck_common_opts --days --dry-run -y --yes --force
              --include-archived --prune-worktree" ;;
     restart)
-      opts="$__agent_deck_common_opts --all --env --force --if-idle" ;;
+      opts="$__agent_deck_common_opts --all --force --fresh --if-idle --if-stopped" ;;
     revive)
       opts="$__agent_deck_common_opts --all --name --delay" ;;
     fork)
@@ -175,7 +199,7 @@ __agent_deck_session() {
              --timeout --defer-if-busy --defer-timeout --stream --stream-idle
              --stream-char-budget --stream-tool-budget --codex-composer-fallback
              --ignore-budget --image --no-tag --queue --queue-worker
-             --require-input-prompt --source" ;;
+             --require-input-prompt --source --idempotency-key --message-sha256" ;;
     send-keys)
       opts="$__agent_deck_common_opts --text --named-key --enter --stream --primary" ;;
     approve)
@@ -196,7 +220,13 @@ __agent_deck_session() {
     archive)
       opts="$__agent_deck_common_opts --expected-content-version --expected-parent" ;;
     attach)
-      opts='' ;;
+      opts='--shell' ;;
+    show)
+      opts="$__agent_deck_common_opts --queue-full" ;;
+    ref)
+      opts="$__agent_deck_common_opts --print" ;;
+    wait)
+      opts='--interval --json --since --timeout' ;;
     set)
       opts="$__agent_deck_common_opts --intended --intended-for" ;;
     annotate)
@@ -251,7 +281,7 @@ __agent_deck_session_arguments() {
     set)
       (( argi == 1 )) && __agent_deck_dyn sessions
       (( argi == 2 )) && __agent_deck_words "$__agent_deck_session_fields" ;;
-    set-parent)
+    set-parent|ref)
       (( argi == 1 || argi == 2 )) && __agent_deck_dyn sessions ;;
     set-transition-notify|set-title-lock)
       (( argi == 1 )) && __agent_deck_dyn sessions
@@ -415,7 +445,9 @@ __agent_deck_group() {
 }
 
 __agent_deck_worktree() {
-  __agent_deck_offer_subcommands 'list ls info finish cleanup trust-hooks help' && return
+  __agent_deck_offer_subcommands 'list ls info finish cleanup trust-hooks checkpoint
+    help' && return
+  [[ ${pos[1]-} == checkpoint ]] && { __agent_deck_worktree_checkpoint; return; }
 
   # `trust-hooks` is the one subcommand with no --json: it parses --hook, --revoke, --yes.
   local opts='--json'
@@ -434,7 +466,8 @@ __agent_deck_worktree() {
 }
 
 __agent_deck_remote() {
-  __agent_deck_offer_subcommands 'add remove rm list ls sessions attach rename update drain' && return
+  __agent_deck_offer_subcommands 'add remove rm destroy list ls sessions attach rename
+    update drain clear-chat-cache' && return
 
   case ${pos[1]-} in
     add)
@@ -442,7 +475,9 @@ __agent_deck_remote() {
     drain)
       __agent_deck_offer_options '--into --json' && return ;;
     list|ls)
-      __agent_deck_offer_options '--json --check --retry' && return ;;
+      __agent_deck_offer_options '--json --check --retry --owner' && return ;;
+    attach)
+      __agent_deck_offer_options '--shell' && return ;;
     sessions)
       __agent_deck_offer_options '--json --json-envelope --with-errors' && return ;;
     update)
@@ -458,7 +493,7 @@ __agent_deck_remote() {
     add) ;;
     drain)
       (( argi == 1 )) && __agent_deck_dyn remotes ;;
-    attach|rename)
+    attach|rename|clear-chat-cache)
       (( argi == 1 )) && __agent_deck_dyn remotes
       (( argi == 2 )) && __agent_deck_dyn remote-sessions "${pos[2]-}" ;;
     *)
@@ -477,7 +512,7 @@ __agent_deck_conductor() {
               --heartbeat-idle-minutes --heartbeat-rules-md --instructions-md
               --shared-instructions-md --policy-md --shared-policy-md
               --claude-md --shared-claude-md --no-clear-on-compact
-              --env --env-file' ;;
+              --env-file --no-orders' ;;
     teardown)
       opts+=' --all --remove' ;;
     list)
@@ -515,15 +550,18 @@ __agent_deck_profile() {
 
 __agent_deck_web() {
   __agent_deck_words '--listen --token --token-file --read-only --no-tui --push
-    --push-test-every --push-vapid-subject --insecure-bind --allowed-host'
+    --push-test-every --push-vapid-subject --insecure-bind --allowed-host --no-auth
+    --phone-view --stream-remotes'
 }
 
 __agent_deck_costs() {
-  __agent_deck_offer_subcommands 'sync summary recompute' && return
+  __agent_deck_offer_subcommands 'sync summary recompute daily sessions models groups
+    budgets projects accounts' && return
   case ${pos[1]-} in
-    summary) __agent_deck_words '--json' ;;
-    '')      __agent_deck_words '--days --json --limit --period' ;;
-    *)       __agent_deck_words '-n --dry-run' ;;
+    summary)   __agent_deck_words '--json' ;;
+    sync)      __agent_deck_words '--days' ;;
+    recompute) __agent_deck_words '-n --dry-run' ;;
+    *)         __agent_deck_words '--days --json --limit --period' ;;
   esac
 }
 
@@ -532,7 +570,8 @@ __agent_deck_watcher() {
     reload install-skill help' && return
   case ${pos[1]-} in
     create)
-      __agent_deck_offer_options '--name --port --secret --secret-file --topic' && return
+      __agent_deck_offer_options '--name --port --secret --secret-file --topic
+        --no-secret --random-topic --server --token-file' && return
       (( npos == 2 )) && __agent_deck_words "$__agent_deck_watcher_kinds" ;;
     list|status|routes)
       __agent_deck_words '--json' ;;
@@ -545,7 +584,7 @@ __agent_deck_openclaw() {
   __agent_deck_offer_subcommands 'sync bridge status list send help' && return
   case ${pos[1]-} in
     bridge) __agent_deck_words '--agent --name' ;;
-    send)   __agent_deck_words '--agent' ;;
+    send)   __agent_deck_words '--agent --insecure' ;;
     *)      __agent_deck_words '--json' ;;
   esac
 }
@@ -601,7 +640,8 @@ __agent_deck_agent() {
 }
 
 __agent_deck_telemetry() {
-  __agent_deck_offer_subcommands 'status enable disable preview show-last reset-id help' && return
+  __agent_deck_offer_subcommands 'status enable disable preview show-last reset-id
+    schema level help' && return
   return 0
 }
 
@@ -611,7 +651,7 @@ __agent_deck_deepseek() {
 }
 
 # ---------------------------------------------------------------------------
-# New commands added in v1.16.30
+# Commands added by upstream drift updates
 # ---------------------------------------------------------------------------
 
 __agent_deck_file() {
@@ -637,7 +677,12 @@ __agent_deck_msg() {
 }
 
 __agent_deck_open() {
-  __agent_deck_words '--browser-profile --session --wait'
+  __agent_deck_words '--browser-profile --json --last --list --session --show --wait'
+}
+
+__agent_deck_switch() {
+  __agent_deck_offer_options '--json --no-attach --wait' && return
+  (( npos == 1 )) && __agent_deck_dyn sessions
 }
 
 __agent_deck_system() {
@@ -668,19 +713,113 @@ __agent_deck_config() {
   __agent_deck_words '--effective --json --yes'
 }
 
-# `agent-deck events` — exposed as top-level command `agent-deck` in main.go's switch.
+# The extractor names these flag sets `agent-deck events …`, but the command
+# itself is plain `events`.
 __agent_deck_events() {
-  __agent_deck_offer_subcommands 'events' && return
-  local argi=$(( npos - 2 ))
-  (( argi == 0 )) && [[ $cur != -* ]] && {
-    __agent_deck_words 'follow publish stats'
-    return
-  }
-  case ${pos[2]-} in
+  __agent_deck_offer_subcommands 'follow publish stats' && return
+  case ${pos[1]-} in
     follow)  __agent_deck_words '--bus --json --jsonl --kind --profile --read-only --session' ;;
     publish) __agent_deck_words '--data --data-file --from-remote --json --kind --profile --session' ;;
     stats)   __agent_deck_words '--bus --json --read-only' ;;
   esac
+}
+
+# One flag set serves every `ask` subcommand, so each is offered all of them.
+__agent_deck_ask() {
+  __agent_deck_offer_subcommands 'secret choice text deliver cancel show list
+    answer help' && return
+  __agent_deck_words '--all --by --fallback-after --json --no-fallback --nonce
+    --option --reason --replace --session --unshown --wait'
+}
+
+__agent_deck_connect() {
+  __agent_deck_offer_subcommands "list ls revoke audit serve test help
+    $__agent_deck_assistants" && return
+  case ${pos[1]-} in
+    list|ls|revoke) __agent_deck_words '--json' ;;
+    audit)          __agent_deck_words '--json -n --name' ;;
+    serve)          __agent_deck_words '--token-file' ;;
+    test)           __agent_deck_words '--json --name --token-file --url' ;;
+    *)              __agent_deck_words '--json --name --scopes --url' ;;
+  esac
+}
+
+__agent_deck_feedback() {
+  __agent_deck_offer_subcommands 'bug idea mine fixed agent-consent' && return
+  case ${pos[1]-} in
+    mine)          __agent_deck_words '--error --help --json' ;;
+    agent-consent) __agent_deck_words '--help --off' ;;
+    fixed)         __agent_deck_words '--again --comment --dry-run --error --fixed
+                     --from-agent --help --json --not-fixed --number --yes' ;;
+    *)             __agent_deck_words '--dry-run --expected --from-agent --help
+                     --issue --json --no-open --steps --surface --title --tool
+                     --what --yes' ;;
+  esac
+}
+
+__agent_deck_orders() {
+  __agent_deck_offer_subcommands 'list ls add pause resume rm remove tick install
+    uninstall' && return
+  case ${pos[1]-} in
+    list|ls) __agent_deck_words '--conductor --json' ;;
+    add)     __agent_deck_words '--active --ask-first --check --conductor --do
+               --every --expires --max-wakes-per-day' ;;
+    tick)    __agent_deck_words '--all --conductor --json --source' ;;
+    *)       __agent_deck_words '--conductor' ;;
+  esac
+}
+
+__agent_deck_secret() {
+  __agent_deck_offer_subcommands 'set add list ls rm remove delete push help' && return
+  case ${pos[1]-} in
+    set|add) __agent_deck_words '--from-env --quiet' ;;
+    list|ls) __agent_deck_words '--json' ;;
+    push)    __agent_deck_offer_options '--as' && return
+             (( npos == 3 )) && __agent_deck_dyn remotes ;;
+  esac
+}
+
+__agent_deck_stats() {
+  __agent_deck_offer_subcommands 'sessions costs status security harnesses errors
+    collect help' && return
+  case ${pos[1]-} in
+    collect) __agent_deck_words '--print --reason --step' ;;
+    *)       __agent_deck_words '--account --all --fleet --from --group --json
+               --markdown --since --status --tool' ;;
+  esac
+}
+
+# One flag set serves every `todo` subcommand.
+__agent_deck_todo() {
+  __agent_deck_offer_subcommands 'add list ls done undo remove rm help' && return
+  __agent_deck_words '--all --json --session --source'
+}
+
+__agent_deck_trace() {
+  __agent_deck_offer_subcommands 'stats ingest help' && return
+  case ${pos[1]-} in
+    stats)  __agent_deck_words '--json --since --tool' ;;
+    ingest) __agent_deck_words '--json' ;;
+    *)      __agent_deck_offer_options '--json --limit' && return
+            (( npos == 2 )) && __agent_deck_dyn sessions ;;
+  esac
+}
+
+__agent_deck_voice() {
+  __agent_deck_offer_subcommands 'state do home relay mirror-in result-publish help' && return
+  case ${pos[1]-} in
+    relay)          __agent_deck_words '--dir --self --to' ;;
+    mirror-in)      __agent_deck_words '--dir' ;;
+    result-publish) __agent_deck_words '--from' ;;
+    *)              __agent_deck_words '--json' ;;
+  esac
+}
+
+# `worktree checkpoint save|preview|restore` share one flag set.
+__agent_deck_worktree_checkpoint() {
+  local argi=$(( npos - 2 ))
+  (( argi == 0 )) && [[ $cur != -* ]] && { __agent_deck_words 'save preview restore'; return; }
+  __agent_deck_words '--expect --note --output --path'
 }
 
 # Value completion for the option sitting in $prev. Returns 0 when it handled the
@@ -692,7 +831,11 @@ __agent_deck_option_value() {
     --parent|--select)    __agent_deck_dyn sessions; return 0 ;;
     -g|--group)           __agent_deck_dyn groups; return 0 ;;
     --to-profile)         __agent_deck_dyn profiles; return 0 ;;
-    -c|--cmd|--agent)     __agent_deck_words "$__agent_deck_tools"; return 0 ;;
+    -c|--cmd|--agent|--tool)
+                          __agent_deck_words "$__agent_deck_tools"; return 0 ;;
+    --conductor)          __agent_deck_dyn conductors; return 0 ;;
+    --shell)              __agent_deck_words 'tmux window'; return 0 ;;
+    --by)                 __agent_deck_words 'app tui terminal'; return 0 ;;
     -w|--worktree|--into) __agent_deck_dyn branches; return 0 ;;
     --mcp)                __agent_deck_dyn mcps; return 0 ;;
     --plugin)             __agent_deck_dyn plugins; return 0 ;;
@@ -701,12 +844,12 @@ __agent_deck_option_value() {
     --tier)               __agent_deck_words "$__agent_deck_search_tiers"; return 0 ;;
     --threshold)          __agent_deck_words "$__agent_deck_stale_thresholds"; return 0 ;;
     --choice)             __agent_deck_words "$__agent_deck_approval_choices"; return 0 ;;
-    --remote-path|--default-path|--from)
+    --remote-path|--default-path|--from|--dir|--path)
                           __agent_deck_dirs; return 0 ;;
     --ssh)                __agent_deck_ssh_hosts; return 0 ;;
     --message-file|--env-file|--out|--secret-file|--heartbeat-rules-md|\
     --instructions-md|--shared-instructions-md|--policy-md|--shared-policy-md|\
-    --claude-md|--shared-claude-md)
+    --claude-md|--shared-claude-md|--token-file|--note|--output|--issue)
                           __agent_deck_files; return 0 ;;
   esac
   __agent_deck_opt_takes_value "$prev" && { COMPREPLY=(); return 0; }
@@ -868,6 +1011,10 @@ __agent_deck_json_field() {
 __agent_deck_opt_takes_value() {
   case $1 in
     --heartbeat) [[ ${pos[0]-} == session ]] ;;
+    # A boolean under `session send`, a duration under `ask`, `open` and `switch`.
+    --wait) [[ ${pos[0]-} != session ]] ;;
+    # An entry count under `connect audit`, --dry-run under `costs recompute`.
+    -n|--n) [[ ${pos[0]-} == connect ]] ;;
     -p|-g|-c|-t|-m|-w) return 0 ;;
     --profile|--group|--select|--parent|--cmd|--title|--model|--worktree|--location) return 0 ;;
     --mcp|--plugin|--channel|--extra-arg|--resume-session|--tmux-socket|--account) return 0 ;;
@@ -883,7 +1030,7 @@ __agent_deck_opt_takes_value() {
     --policy-md|--shared-policy-md|--claude-md|--shared-claude-md) return 0 ;;
     --agent-deck-path|--port|--secret|--secret-file|--topic|--interval) return 0 ;;
     --manager) return 0 ;;
-    # v1.16.30 additions
+    # Added by upstream drift updates
     --browser-profile|--bus|--commit-message|--conductor|--data|--data-file) return 0 ;;
     --effort|--expected-content-version|--expected-parent|--for|--from-build) return 0 ;;
     --harness|--health|--hook|--host|--if-version|--image|--intended) return 0 ;;
@@ -893,6 +1040,12 @@ __agent_deck_opt_takes_value() {
     --startup-query|--store|--summary|--tab|--target|--to-account|--to-harness) return 0 ;;
     --tolerance-pct|--tolerance-tokens|--trigger|--verify-ready-timeout) return 0 ;;
     --wait-idle|--watch|--after) return 0 ;;
+    --token-file|--fallback-after|--nonce|--option|--by|--scopes|--url) return 0 ;;
+    --as|--from-env|--status|--tool|--expect|--note|--output|--path) return 0 ;;
+    --active|--ask-first|--check|--do|--every|--expires|--max-wakes-per-day) return 0 ;;
+    --idempotency-key|--message-sha256|--shell|--owner|--dir|--self|--to) return 0 ;;
+    --show|--stream-remotes|--server|--comment|--error|--number|--expected) return 0 ;;
+    --issue|--steps|--surface|--what|--step) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -901,13 +1054,16 @@ __agent_deck_commands='add launch try list ls remove rm rename mv status session
   fleet mcp skill plugin group worktree wt web remote conductor openclaw oc costs
   inbox watcher telegram-doctor profile update feedback debug-dump migrate-paths
   uninstall version help codex-hooks gemini-hooks hermes-hooks cursor-hooks hooks
+  kimi-hooks tmux-hooks pi-hooks
   accounts agent agents doctor telemetry deepseek remote-agent
   file browser daemon harness health limits msg open system triggers usage config
-  agent-deck'
+  events ask connect discover needs-me orders perf secret secrets stats switch todo
+  trace voice whats-new recall provider completion'
 
 __agent_deck_session_subcmds='start stop remove cleanup prune archive unarchive
   restart revive fork handoff attach focus show current set switch-account move mv
-  send send-keys approve output children search set-parent unset-parent update
+  send send-keys approve output children search set-parent unset-parent update ref
+  wait
   set-transition-notify set-title-lock
   annotate command commands context image-upload metrics ownership primer queue
   recent send-status send-worker switch switch-preview switch-settle viewers window
@@ -920,7 +1076,10 @@ __agent_deck_session_fields='title path command tool wrapper channels plugins
 # --cmd, not a builtin tool) and `kiro-cli` (upstream's feat/kiro-cli-tool
 # branch, not yet on main). --cmd takes an arbitrary command, so neither can be
 # wrong; tools/check-coverage.py holds this list to the snapshot.
-__agent_deck_tools='claude codex deepseek gemini muse omp opencode opencode2 copilot crush cursor hermes kiro-cli pi shell'
+__agent_deck_tools='claude codex deepseek gemini muse omp opencode opencode2 copilot crush cursor hermes kiro-cli pi antigravity kimi devin shell'
+
+# The assistant kinds `connect <assistant>` sets up (upstream's assistant.Kinds()).
+__agent_deck_assistants='any hermes openclaw grok claude chatgpt codex slack telegram mcp'
 
 __agent_deck_approval_choices='once always session'
 __agent_deck_worktree_locations='sibling subdirectory'

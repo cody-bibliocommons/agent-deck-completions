@@ -1,13 +1,14 @@
-[commands] file
-[tools] claude codex copilot crush cursor deepseek gemini hermes muse omp opencode opencode2 pi
+[commands] --help --version -h -v __complete accounts add agent agents ask browser codex-hooks codex-notify completion conductor config connect costs cursor-hooks daemon debug-dump deepseek discover doctor events feedback file fleet gemini-hooks group harness health help hermes-hooks hook-handler hooks inbox kimi-hooks launch limits list ls mcp mcp-proxy migrate-paths msg mv needs-me notify-daemon oc open openclaw orders perf pi-hooks plugin profile provider recall remote remote-agent remove rename rm run-task secret secrets session skill stats status switch system telegram-doctor telemetry tmux-hooks todo trace triggers try uninstall update usage version voice watcher web whats-new worktree wt
+[tools] antigravity claude codex copilot crush cursor deepseek devin gemini hermes kimi muse omp opencode opencode2 pi
 [accounts] harness:string json:bool
-[add] Q:bool account:string attach:bool b:bool c:string capabilities:bool cmd:string create-dir:bool effort:string g:string gemini-yolo:bool group:string json:bool location:string model:string new-branch:bool no-channel-link:bool no-identity:bool no-parent:bool no-title-sync:bool no-transition-notify:bool p:string parent:string q:bool quick:bool quiet:bool remote-path:string resume-session:string sandbox:bool sandbox-image:string ssh:string startup-query:string t:string title:string title-lock:bool tmux-socket:string w:string worktree:string yolo:bool
+[add] Q:bool account:string attach:bool auto:bool b:bool c:string capabilities:bool cmd:string create-dir:bool effort:string g:string gemini-yolo:bool group:string install-codex-hooks:bool json:bool location:string model:string new-branch:bool no-channel-link:bool no-identity:bool no-parent:bool no-title-sync:bool no-transition-notify:bool p:string parent:string q:bool quick:bool quiet:bool remote-path:string resume-session:string sandbox:bool sandbox-image:string ssh:string startup-query:string t:string title:string title-lock:bool tmux-socket:string trust-folder:bool w:string worktree:string yolo:bool
 [agent adopt] json:bool manager:string write:bool
 [agent show] json:bool
 [agent-deck events follow] bus:string json:bool jsonl:bool kind:string profile:string read-only:bool session:string
 [agent-deck events publish] data:string data-file:string from-remote:bool json:bool kind:string profile:string session:string
 [agent-deck events stats] bus:string json:bool read-only:bool
 [agents] json:bool no-remote:bool
+[ask ] all:bool by:string fallback-after:duration json:bool no-fallback:bool nonce:string option:var reason:string replace:bool session:string unshown:bool wait:duration
 [browser ] browser-profile:string full:bool json:bool new-tab:bool out:string outline:bool ref:string selector:string session:string submit:bool tab:string text:string timeout:duration
 [conductor heartbeat-tick] commit-message:string rules:string
 [conductor list] json:bool profile:string
@@ -15,15 +16,27 @@
 [conductor move] force:bool json:bool q:bool quiet:bool to-profile:string
 [conductor notify] conductor:string json:bool message-file:string tier:string
 [conductor outbox] ack:var all:bool conductor:string json:bool
-[conductor setup] agent:string claude-md:string description:string env:var env-file:string heartbeat:bool heartbeat-idle-minutes:int heartbeat-rules-md:string instructions-md:string json:bool no-clear-on-compact:bool no-heartbeat:bool policy-md:string shared-claude-md:string shared-instructions-md:string shared-policy-md:string
+[conductor setup] agent:string claude-md:string description:string env-file:string heartbeat:bool heartbeat-idle-minutes:int heartbeat-rules-md:string instructions-md:string json:bool no-clear-on-compact:bool no-heartbeat:bool no-orders:bool policy-md:string shared-claude-md:string shared-instructions-md:string shared-policy-md:string
 [conductor status] json:bool
 [conductor teardown] all:bool json:bool remove:bool
 [conductor tier-filter] ack:string conductor:string json:bool reply-id:string
 [config show] effective:bool json:bool yes:bool
+[connect] json:bool name:string scopes:string url:string
+[connect audit] json:bool n:int name:string
+[connect list] json:bool
+[connect revoke] json:bool
+[connect serve] token-file:string
+[connect test] json:bool name:string token-file:string url:string
 [costs ] days:int json:bool limit:int period:string
 [costs summary] json:bool
+[costs sync] days:int
 [daemon ] json:bool
+[discover] days:int json:bool limit:int
 [doctor] json:bool
+[feedback ] dry-run:bool expected:string from-agent:bool help:bool issue:string json:bool no-open:bool steps:string surface:string title:string tool:string what:string yes:bool
+[feedback agent-consent] help:bool off:bool
+[feedback fixed] again:bool comment:string dry-run:bool error:string fixed:bool from-agent:bool help:bool json:bool not-fixed:bool number:int yes:bool
+[feedback mine] error:string help:bool json:bool
 [file bundle] session:string
 [file read] json:bool
 [file roots] json:bool
@@ -49,9 +62,9 @@
 [inbox peek] json:bool
 [inbox stats] all:bool json:bool reset:bool
 [inbox writer-status] json:bool
-[launch] account:string assert-done:bool b:bool c:string capabilities:bool cmd:string create-dir:bool effort:string g:string group:string idle-timeout:string ignore-budget:bool inherit-group:bool inherit-telegram-env:bool json:bool location:string m:string message:string message-file:string model:string new-branch:bool no-assert-done:bool no-channel-link:bool no-identity:bool no-parent:bool no-title-sync:bool no-transition-notify:bool no-wait:bool p:string parent:string q:bool quiet:bool resume-session:string sandbox:bool sandbox-image:string startup-query:string t:string title:string title-lock:bool tmux-socket:string w:string worktree:string wrapper:string yolo:bool
+[launch] account:string assert-done:bool auto:bool b:bool c:string capabilities:bool cmd:string create-dir:bool effort:string g:string group:string idle-timeout:string ignore-budget:bool inherit-group:bool inherit-telegram-env:bool install-codex-hooks:bool json:bool location:string m:string message:string message-file:string model:string new-branch:bool no-assert-done:bool no-channel-link:bool no-identity:bool no-parent:bool no-tag:bool no-title-sync:bool no-transition-notify:bool no-wait:bool p:string parent:string q:bool quiet:bool resume-session:string sandbox:bool sandbox-image:string startup-query:string t:string title:string title-lock:bool tmux-socket:string trust-folder:bool w:string worktree:string wrapper:string yolo:bool
 [limits] json:bool
-[list] all:bool include-superseded:bool json:bool json:var
+[list] all:bool cached:bool include-superseded:bool json:bool json:var no-archived:bool
 [mcp attach] global:bool json:bool q:bool quiet:bool restart:bool
 [mcp attached] json:bool q:bool quiet:bool
 [mcp detach] global:bool json:bool q:bool quiet:bool restart:bool
@@ -63,23 +76,37 @@
 [msg ack] all:bool for:string json:bool
 [msg export] for:string json:bool limit:int
 [msg stats] json:bool parent:string since:duration
+[needs-me] json:bool timeout:duration
 [notify-daemon] once:bool
-[open] browser-profile:string session:string wait:duration
+[open] browser-profile:string json:bool last:bool list:bool session:string show:string wait:duration
 [openclaw bridge] agent:string name:string
 [openclaw list] json:bool
-[openclaw send] agent:string
+[openclaw send] agent:string insecure:bool
+[openclaw status]
 [openclaw sync] json:bool
+[orders ] conductor:string
+[orders add] active:string ask-first:string check:string conductor:string do:string every:string expires:string max-wakes-per-day:int
+[orders list] conductor:string json:bool
+[orders rm] conductor:string
+[orders tick] all:bool conductor:string json:bool source:string
+[perf] json:bool since:duration
 [remote add] agent-deck-path:string profile:string
+[remote attach] shell:string
+[remote clear-chat-cache] json:bool
 [remote drain] into:string json:bool
-[remote list] check:bool json:bool retry:bool
+[remote list] check:bool json:bool owner:string retry:bool
 [remote sessions] json:bool json-envelope:bool with-errors:bool
 [remote update] all:bool dry-run:bool force:bool from-build:string host:string install-timer:bool json:bool outcome:string reason:string remote:string remotes:int summary:string target:string
-[remove] json:bool q:bool quiet:bool
+[remove] force:bool json:bool q:bool quiet:bool
 [rename] json:bool q:bool quiet:bool
+[secret list] json:bool
+[secret push] as:string
+[secret rm]
+[secret set] from-env:string quiet:bool
 [session annotate] json:bool note-stdin:bool q:bool quiet:bool self:bool
 [session approve] choice:string json:bool q:bool timeout:duration
 [session archive] expected-content-version:string expected-parent:string json:bool q:bool quiet:bool
-[session attach]
+[session attach] shell:string
 [session children] follow:bool heartbeat:duration interval:duration json:bool q:bool quiet:bool until-done:bool
 [session cleanup] days:int dry-run:bool force:bool include-archived:bool json:bool prune-worktree:bool q:bool quiet:bool y:bool yes:bool
 [session command] background:bool dry-run:bool json:bool q:bool result-file:string timeout:duration wait-idle:duration
@@ -100,11 +127,12 @@
 [session queue] json:bool
 [session queue list] json:bool
 [session recent] json:bool limit:int
+[session ref] json:bool print:bool q:bool
 [session remove] all-errored:bool force:bool json:bool prune-worktree:bool q:bool quiet:bool
-[session restart] all:bool env:var force:bool if-idle:bool json:bool json:var q:bool quiet:bool
+[session restart] all:bool force:bool fresh:bool if-idle:bool if-stopped:bool json:bool json:var q:bool quiet:bool
 [session revive] all:bool delay:duration json:bool name:string q:bool quiet:bool
 [session search] days:int json:bool limit:int q:bool quiet:bool tier:string
-[session send] codex-composer-fallback:bool defer-if-busy:bool defer-timeout:duration draft:bool ignore-budget:bool image:var json:bool message-file:string no-tag:bool no-wait:bool q:bool queue:bool queue-worker:bool require-input-prompt:bool source:string stream:bool stream-char-budget:int stream-idle:duration stream-tool-budget:int timeout:duration wait:bool
+[session send] codex-composer-fallback:bool defer-if-busy:bool defer-timeout:duration draft:bool idempotency-key:string ignore-budget:bool image:var json:bool message-file:string message-sha256:string no-tag:bool no-wait:bool q:bool queue:bool queue-worker:bool require-input-prompt:bool source:string stream:bool stream-char-budget:int stream-idle:duration stream-tool-budget:int timeout:duration wait:bool
 [session send-keys] enter:bool json:bool named-key:string primary:bool q:bool stream:bool text:string
 [session send-status] json:bool
 [session send-worker] target:string watch:string
@@ -112,8 +140,8 @@
 [session set-parent] inherit-group:bool json:bool q:bool quiet:bool
 [session set-title-lock] json:bool q:bool quiet:bool
 [session set-transition-notify] json:bool q:bool quiet:bool
-[session show] json:bool q:bool quiet:bool
-[session start] attach:bool ignore-budget:bool json:bool json:var m:string message:string message-file:string no-wait:bool q:bool quiet:bool yolo:bool
+[session show] json:bool q:bool queue-full:bool quiet:bool
+[session start] attach:bool auto:bool ignore-budget:bool json:bool json:var m:string message:string message-file:string no-wait:bool q:bool quiet:bool yolo:bool
 [session stop] json:bool json:var q:bool quiet:bool
 [session switch] archive-destination:bool confirm-context-loss:bool json:bool max-bytes:int no-settle:bool no-start:bool settle-strict:bool to-account:string to-harness:string
 [session switch-account] archive-destination:bool json:bool no-restart:bool no-settle:bool q:bool quiet:bool settle-strict:bool
@@ -122,6 +150,7 @@
 [session unarchive] json:bool q:bool quiet:bool
 [session unset-parent] json:bool q:bool quiet:bool
 [session viewers] json:bool
+[session wait] interval:duration json:bool since:string timeout:duration
 [session window close] force:bool json:bool yes:bool
 [skill attach] json:bool q:bool quiet:bool restart:bool source:string
 [skill attached] json:bool q:bool quiet:bool
@@ -130,9 +159,16 @@
 [skill source add] description:string json:bool q:bool quiet:bool
 [skill source list] json:bool q:bool quiet:bool
 [skill source remove] json:bool q:bool quiet:bool
+[stats] account:string all:bool error:string fleet:bool from:string group:string json:bool markdown:bool since:string status:string tool:string
+[stats collect] print:bool reason:string step:string
 [status] json:bool q:bool quiet:bool stale:bool threshold:string v:bool verbose:bool
+[switch] json:bool no-attach:bool wait:duration
 [system stats] json:bool
 [telegram-doctor] json:bool quiet:bool
+[todo ] all:bool json:bool session:string source:string
+[trace] json:bool limit:int
+[trace ingest] json:bool
+[trace stats] json:bool since:duration tool:string
 [triggers ] for:duration json:bool
 [triggers fires] json:bool limit:int
 [triggers list] all:bool health:string host:string json:bool kind:string session:string
@@ -143,7 +179,10 @@
 [update] check:bool check-now:bool dry-run:bool ensure-timer:bool install-timer:bool json:bool timer-status:bool trigger:string unattended:bool uninstall-timer:bool version:string
 [usage] json:bool refresh:bool
 [usage statusline] json:bool session:string
-[watcher create] name:string port:int secret:string secret-file:string topic:string
+[voice mirror-in] dir:string
+[voice relay] dir:string self:string to:string
+[voice result-publish] from:string
+[watcher create] name:string no-secret:bool port:int random-topic:bool secret:string secret-file:string server:string token-file:string topic:string
 [watcher list] json:bool
 [watcher reload] json:bool timeout:duration
 [watcher routes] json:bool
@@ -151,7 +190,9 @@
 [watcher status] json:bool
 [watcher stop]
 [watcher test]
-[web] allowed-host:var insecure-bind:bool listen:string no-tui:bool push:bool push-test-every:duration push-vapid-subject:string read-only:bool token:string token-file:string
+[web] allowed-host:var insecure-bind:bool listen:string no-auth:bool no-tui:bool phone-view:bool push:bool push-test-every:duration push-vapid-subject:string read-only:bool stream-remotes:string token:string token-file:string
+[whats-new] error:string help:bool json:bool mark-seen:bool since:string
+[worktree checkpoint ] expect:string note:string output:string path:string
 [worktree cleanup] force:bool json:bool
 [worktree finish] force:bool into:string json:bool keep-branch:bool no-merge:bool
 [worktree info] json:bool
